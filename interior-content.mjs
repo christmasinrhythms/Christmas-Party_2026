@@ -17,9 +17,10 @@ export const teamNames = {
 };
 
 export const reelRules = [
- ['Pick one: dance challenge, MV recreation, or short skit.','三揀一：跳舞挑戰、模仿 MV 或短劇。'],
- ['Under one minute, filmed at the venue on party day.','片長少於一分鐘，派對當日喺場地拍攝。'],
- ['Submit at the party by 1:00 p.m.','派對當日下晝 1 點前提交。']
+ ['1-minute video max','短片最長 1 分鐘'],
+ ['Must be related to music','內容必須同音樂有關'],
+ ['Film at the venue on 24 Dec and send to Terry Fung by 1:00 p.m.','12 月 24 日喺場地拍攝，下晝 1 點前傳送俾 Terry Fung'],
+ ['Everyone is encouraged to take part!','鼓勵每位同事一齊參與！']
 ];
 
 export const rundown = [

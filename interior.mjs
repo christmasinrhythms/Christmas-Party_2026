@@ -1,6 +1,6 @@
-import {schools,rundown,reelRules,teamNames} from './interior-content.mjs?v=school-room-names-20261127';
-import {reelDirectory,sharedReels} from './room-reels.mjs?v=tv-copy-layout-20261126';
-import {createRoomTv} from './room-tv.mjs?v=tv-copy-layout-20261126';
+import {schools,rundown,reelRules,teamNames} from './interior-content.mjs?v=manager-20261202';
+import {reelDirectory,sharedReels} from './room-reels.mjs?v=manager-20261202';
+import {createRoomTv} from './room-tv.mjs?v=manager-20261202';
 import {attachOutfitGallery} from './outfit-gallery.mjs?v=room-polish-20261126';
 import {atriumCharacters,attachAtriumCharacters} from './atrium-characters.mjs?v=atrium-mirror-20261126';
 import {playRoomLighting} from './room-lighting.mjs?v=rock-kpop-stage-20261126';
@@ -23,7 +23,7 @@ function publishedPhotos(){
 const art=(name,extra='')=>`<img src="${dir}${name}.webp" alt="" draggable="false" ${extra}>`;
 const escapeHtml=value=>value.replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
 const words={
-  enter:['Enter the house','進入大屋'],enterAtrium:['Enter Atrium','進入大堂'],lobby:['Grand Hall','大堂'],outside:['To the doorstep','返回門外'],back:['Back to the hall','返回大堂'],backRoom:['Back to the room','返回房間'],
+  enter:['Enter the house','進入大屋'],pickGenre:['Choose a genre to see outfit ideas','揀一個主題，睇穿搭靈感'],backHouse:['Back to the house','返回大屋'],enterAtrium:['Enter Atrium','進入大堂'],lobby:['Dress Code','服裝主題'],outside:['To the doorstep','返回門外'],back:['Back to the hall','返回大堂'],backRoom:['Back to the room','返回房間'],
   rundown:['Rundown','活動流程'],tips:['Before the party','派對前準備'],songTip:['Watch for the official song-guessing practice topics.','留意稍後公布的估歌仔預習題目。'],chair:['Sorting Chair','分類椅'],insideHint:['Drag to explore the four doors','拖曳大堂探索四扇門'],left:['Look left','向左探索'],right:['Look right','向右探索'],
   explore:['Move or drag to look around','移動游標或拖動畫面探索'],pause:['Pause movement','暫停搖擺'],resume:['Resume movement','恢復搖擺'],
   find:['Find your team','找出你的隊伍'],email:['Your RSVP email','你的 RSVP 電郵'],seat:['Find my team','查找我的隊伍'],checking:['Looking up your team…','正在查找你的隊伍…'],
@@ -36,11 +36,11 @@ const words={
   choices:['Dress code options','服裝主題選擇'],askRep:['Ask your team representative which dress code your team will wear.','請向你的隊伍代表查詢隊伍選定的服裝主題。'],
   yourTeam:['Your team','你的隊伍'],generalManagement:['General Management','總管理部'],representative:['Team Representative','隊伍代表'],another:['Check another email','查詢其他電郵'],
   date:['24 December 2026 · HKT','2026 年 12 月 24 日 · 香港時間'],
-  photos:['Outfit gallery','穿搭相簿'],photo:['Outfit photo','穿搭相片'],galleryHint:['Drag to browse, or select the centre photo to enlarge it.','拖動瀏覽，或按中央相片放大。'],viewGallery:['Back to the gallery','返回相簿'],loadPhotosError:['Could not load the wall photos.','未能載入牆上相片。'],
+  photos:['Outfit ideas','穿搭靈感'],photo:['Outfit photo','穿搭相片'],galleryHint:['Swipe to browse · Tap the middle photo to enlarge','左右掃動瀏覽・撳中間相片放大'],viewGallery:['Back to the gallery','返回相簿'],loadPhotosError:['Could not load the wall photos.','未能載入牆上相片。'],
   hallTv:['Xmas Video Challenge','聖誕短片挑戰'],
   previous:['Previous photo','上一張相片'],next:['Next photo','下一張相片'],
   mirror:['Try-On Mirror','虛擬試穿鏡'],openMirror:['Open Camera','開啟試穿相機'],
-  outfitReferences:['Outfit References','穿搭靈感'],
+  outfitReferences:['Outfit Ideas','穿搭靈感'],
   openStudio:['Try-On The Style','試穿這個造型'],
   studioHint:['Try a room look with your camera or a photo.','用相機或相片試穿這間房的造型。'],
   rules:['Challenge rules','挑戰規則'],rulesShort:['Rules','規則'],deadline:['Submit by 1:00 p.m.','下午 1 時前提交'],everyone:['Everyone is encouraged to take part.','鼓勵每位隊員參與。'],
@@ -53,7 +53,7 @@ const words={
 export function mountHouseInterior({root,outside,trigger,entrance,onEnter,onReveal,onTvAudio,onTvFullscreen,onSceneChange}){
   const motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
   let scene='outside',panel='',look=0,assignment=null,lookupValue='',lookupMethod='email',error='',checking=false,revealing=false,paused=false,transitioning=false,origin='',sequence=0;
-  let exteriorTrigger=trigger,revealTimer;
+  let exteriorTrigger=trigger,revealTimer,tvOutside=false;
   let hallPan=0,hallDrag=null;
   let stopRoomLighting;
   const galleries=new Map(Object.keys(schools).map(id=>[id,{photos:[],scroll:0,focused:0,message:'',opening:false}]));
@@ -64,9 +64,9 @@ export function mountHouseInterior({root,outside,trigger,entrance,onEnter,onReve
   const roomTv=createRoomTv(root,zh,onTvAudio,onTvFullscreen);
   const syncAtrium=attachAtriumCharacters(root,{chinese:zh,still:motion});
   const outfitGallery=attachOutfitGallery(root,()=>galleries.get(scene));
-  const returnLabel=()=>panel==='photo'?copy('backRoom'):copy('back');
+  const returnLabel=()=>panel==='photo'?copy('backRoom'):(tvOutside&&panel==='tv')?copy('backHouse'):copy('back');
   const crest=id=>art(`crest-${id}`);
-  const name=id=>schools[id].name;
+  const name=id=>local(schools[id].genre);
   const btn=(a,label,classes='',value='')=>`<button class="${classes}" type="button" data-house="${a}"${value?` data-value="${value}"`:''}>${label}</button>`;
   const updateTrigger=()=>{
     trigger.setAttribute('aria-label',copy('enter'));
@@ -84,6 +84,7 @@ export function mountHouseInterior({root,outside,trigger,entrance,onEnter,onReve
     if(document.documentElement.dataset.portraitBlocked==='true')return;
     panel='';cancelSorting();sequence++;
     if(next==='outside'){
+      tvOutside=false;
       syncAtrium(false);
       scene=next;root.hidden=true;root.inert=true;outside.inert=false;outside.removeAttribute('aria-hidden');
       document.body.classList.remove('inside-house');onSceneChange?.(scene);exteriorTrigger.focus({preventScroll:true});return;
@@ -94,7 +95,7 @@ export function mountHouseInterior({root,outside,trigger,entrance,onEnter,onReve
       root.hidden=false;root.inert=false;outside.inert=true;outside.setAttribute('aria-hidden','true');
       document.body.classList.add('inside-house');onEnter();
     }
-    scene=next;transitioning=!motion();
+    scene=next;transitioning=!motion()&&!(tvOutside&&watchTv);
     onSceneChange?.(scene);
     if(schools[next])galleries.get(next).opening=true;
     if(next==='lobby'){
@@ -127,6 +128,7 @@ export function mountHouseInterior({root,outside,trigger,entrance,onEnter,onReve
   }
   function closePanel(){
     if(!panel)return;
+    if(tvOutside&&panel==='tv'){tvOutside=false;go('outside');return;}
     if(panel==='photo'){
       galleries.get(scene).focused=look;
       origin=`[data-house="photo"][data-value="${look}"]`;
@@ -153,8 +155,8 @@ export function mountHouseInterior({root,outside,trigger,entrance,onEnter,onReve
     </span>`,'house-prop hall-tv atrium-tv-art');
     return `<div class="hall-world" data-hall-world>
       <div class="hall-doors">${doors}</div>
-      <div class="hall-props">${board}${chair}${tv}</div>
-    </div>${atriumCharacters(zh())}`;
+    </div>${atriumCharacters(zh())}
+    <nav class="phone-doors" aria-label="${copy('pickGenre')}">${Object.keys(schools).map(id=>btn('room',`${crest(id)}<span>${local(schools[id].genre)}</span>`,'phone-door',id)).join('')}</nav>`;
   }
   function refreshGallery(){
     const gallery=galleries.get(scene);
@@ -198,14 +200,6 @@ export function mountHouseInterior({root,outside,trigger,entrance,onEnter,onReve
           </div>
           <p id="outfit-hint">${copy('galleryHint')}</p>
           <p class="room-wall-status" role="status"></p>
-        </section>
-        <section class="room-mirror-exhibit" data-room-exhibit="mirror" tabindex="-1" aria-labelledby="mirror-title">
-          <h3 id="mirror-title">${copy('mirror')}</h3>
-          <p>${copy('studioHint')}</p>
-          <a class="room-mirror room-mirror-link" href="tryon.html?genre=${scene}${zh()?'&amp;lang=zh':''}">
-            <span class="mirror-surface"><span class="mirror-steam">${copy('openStudio')}</span></span>
-          </a>
-          ${btn('jump-gallery','↑ '+copy('viewGallery'),'house-action exhibit-jump')}
         </section>
       </div>
     </main>`;
@@ -267,7 +261,6 @@ export function mountHouseInterior({root,outside,trigger,entrance,onEnter,onReve
       <section class="tv-examples" data-tv-details="rules"><h3 tabindex="-1">${copy('rules')}</h3>
         <div class="tv-rule-sheet">
           <ol>${reelRules.map(rule=>`<li>${local(rule)}</li>`).join('')}</ol>
-          <p>${copy('everyone')}</p>
         </div>
       </section>
       </div>
@@ -292,11 +285,11 @@ export function mountHouseInterior({root,outside,trigger,entrance,onEnter,onReve
     root.innerHTML=`<div class="house-background" aria-hidden="true">${art(room?.art||'atrium')}${lightLayer}</div>
       <div class="house-shade" aria-hidden="true"></div>
       <div class="house-scene${room?' room-scene':''}" ${panel?'inert aria-hidden="true"':transitioning?'inert':''}>
-        <header class="house-top"><div class="house-top-actions">${room?'':btn('outside','‹ '+copy('outside'),'house-action')}${btn('motion',motion()?'▷':'Ⅱ','house-action compact')}</div>
+        <header class="house-top"><div class="house-top-actions"></div>
           <div class="house-heading">${room?crest(scene):''}<h2 id="house-title" tabindex="-1"${room?' lang="en"':''}>${room?name(scene):copy('lobby')}</h2></div>
         </header>
         ${room?renderRoom():renderHall()}
-        ${room?`<footer class="interior-return">${btn('lobby','‹ '+copy('back'),'house-action return-button')}</footer>`:`<footer class="hall-nav" aria-label="${copy('insideHint')}">${btn('pan-left','‹','house-action compact')}<span>${copy('insideHint')}</span>${btn('pan-right','›','house-action compact')}</footer>`}
+        ${room?`<footer class="interior-return">${btn('lobby','‹ '+copy('back'),'house-action return-button')}</footer>`:`<footer class="interior-return"><p class="hall-pick">${copy('pickGenre')}</p>${btn('outside','‹ '+copy('backHouse'),'house-action return-button')}</footer>`}
       </div>
       ${panel?`<section class="house-focus" role="dialog" aria-modal="true" aria-labelledby="interior-dialog-title"><div class="focus-content">${panel==='rundown'?displayRundown():panel==='chair'?displayChair():panel==='photo'?displayPhoto():displayTv()}</div><footer class="interior-return">${btn('close','‹ '+returnLabel(),'house-action return-button')}</footer></section>`:''}
       ${transitioning?'<div class="house-passage" aria-hidden="true"><i></i><i></i></div>':''}`;
@@ -521,6 +514,8 @@ export function mountHouseInterior({root,outside,trigger,entrance,onEnter,onReve
   });
   return {
     openHall:watchTv=>go('lobby',watchTv),
+    enterFrom:el=>{exteriorTrigger=el;tvOutside=false;go('lobby');},
+    openTvFrom:el=>{exteriorTrigger=el;tvOutside=true;go('lobby',true);},
     openRoom:id=>{if(Object.hasOwn(schools,id))go(id);}
   };
 }

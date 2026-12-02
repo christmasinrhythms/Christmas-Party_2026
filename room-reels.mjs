@@ -24,20 +24,15 @@ export const sharedReels = [
 
 export const reelDirectory = 'assets/interior/reels/';
 
-export const challengeTitle = ['Film as a team','同隊友拍片'];
+export const challengeTitle = ['Xmas Video Challenge','聖誕短片挑戰'];
 
 export const challengeSlides = [
   {
-    title:['Pick a format','三揀一'],
-    categories:[['Dance','跳舞挑戰'],['MV remake','模仿 MV'],['Short skit','短劇']],
-    note:['Video and outfit themes can differ.',
-      '短片唔使襯服裝。'],
+    title:['Make a fun music video with your team!','同隊友拍一條有趣嘅音樂短片！'],
+    lead:['Some ideas:','一啲靈感：'],
+    categories:[['Dance challenge','跳舞挑戰'],['MV recreation','模仿 MV'],['Short skit','短劇']],
+    note:['Here are just some videos for reference. Press Next › to watch, then do it your way!',
+      '以下只係參考短片，撳「下一個 ›」睇吓，然後自由發揮！'],
     duration:11000
-  },
-  {
-    title:['Find an idea','搵個靈感'],
-    body:['Watch the next clips. Take an idea and make it yours.',
-      '睇完示範，再加啲創意。'],
-    duration:11500
   }
 ];

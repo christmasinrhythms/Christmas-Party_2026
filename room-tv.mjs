@@ -1,13 +1,13 @@
-import {challengeSlides, challengeTitle, reelDirectory, sharedReels} from './room-reels.mjs?v=tv-copy-layout-20261126';
+import {challengeSlides, challengeTitle, reelDirectory, sharedReels} from './room-reels.mjs?v=manager-20261202';
 
 const length = challengeSlides.length + sharedReels.length;
 const escapeHtml = text => text.replace(/[&<>"']/g, char => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[char]);
 const labels = {
-  rules:['Rules','規則'], clips:['Clips','短片'], original:['Original ↗','原片 ↗'],
-  previous:['Previous slide','上一頁'], next:['Next slide','下一頁'],
-  mute:['Mute TV sound','將電視靜音'], unmute:['Turn on TV sound','開啟電視聲音'],
-  silent:['Sound off','靜音'], audible:['Sound on','有聲'],
-  play:['Play','播放'], pause:['Pause','暫停'], full:['Fullscreen','全螢幕'], exit:['Back to TV','返回電視'],
+  rules:['Rules','規則'], clips:['Clips','短片'], original:['Open original ↗','開啟原片 ↗'],
+  previous:['‹ Back','‹ 上一個'], next:['Next ›','下一個 ›'],
+  previousLabel:['Previous','上一個'], nextLabel:['Next video','下一個'],
+  mute:['🔇 Mute video','🔇 短片靜音'], unmute:['🔊 Turn on video sound','🔊 開啟短片聲音'],
+  play:['▶ Play video','▶ 播放短片'], pause:['⏸ Pause video','⏸ 暫停短片'], full:['⛶ Full screen','⛶ 全螢幕'], exit:['Back to TV','返回電視'],
   seek:['Video position','短片進度'], retry:['Tap Play to retry.','請按播放再試。'],
   watch:['Video example','短片示例'], loading:['Loading video…','正在載入短片…'],
   slow:['If playback stalls, use the player’s Play button or open Original.','如短片未開始，請按播放器內嘅播放鍵，或開啟原片。'],
@@ -52,6 +52,7 @@ export function createRoomTv(root, chinese, onVideoAudio, onFullscreenChange) {
             <p class="tv-briefing-kicker">${local(challengeTitle)}</p>
             <h3 class="tv-briefing-title">${local(slide.title)}</h3>
           </header>
+          ${slide.lead?`<p class="tv-briefing-lead">${local(slide.lead)}</p>`:''}
           ${slide.categories?`<ol class="tv-categories">${slide.categories.map((c,i)=>`<li><b aria-hidden="true">${i+1}</b><span>${local(c)}</span></li>`).join('')}</ol>`:''}
           ${slide.body?`<p class="tv-briefing-copy">${local(slide.body)}</p>`:''}
           ${slide.note?`<p class="tv-briefing-copy tv-filming-note">${local(slide.note)}</p>`:''}
@@ -64,16 +65,14 @@ export function createRoomTv(root, chinese, onVideoAudio, onFullscreenChange) {
           <div class="tv-hardware">
             <div class="tv-transport">
               <div class="tv-pagination">
-                ${key('tv-prev','‹',t('previous'))}
+                ${key('tv-prev',t('previous'),t('previousLabel'))}
                 <span class="tv-slide-count" aria-live="polite">${deck.index+1} / ${length}</span>
-                ${key('tv-next','›',t('next'))}
+                ${key('tv-next',t('next'),t('nextLabel'))}
               </div>
             </div>
             <div class="tv-options">
-              ${instagram?'':key('tv-pause',t(deck.paused?'play':'pause'))}
-              ${instagram?'':key('tv-sound',t(deck.muted?'silent':'audible'),t(deck.muted?'unmute':'mute'),`aria-pressed="${!deck.muted}"`)}
-              ${live&&clip?key('tv-fullscreen','⛶',t('full')):''}
-              ${key('tv-rules',t('rules'))}
+              ${clip&&!instagram?key('tv-pause',t(deck.paused?'play':'pause')):''}
+              ${clip&&!instagram?key('tv-sound',t(deck.muted?'unmute':'mute'),t(deck.muted?'unmute':'mute'),`aria-pressed="${!deck.muted}"`):''}
               ${live&&clip&&!path?`<a class="tv-key" href="${clip.url}" target="_blank" rel="noopener noreferrer">${t('original')}</a>`:''}
             </div>
           </div>
@@ -213,7 +212,7 @@ export function createRoomTv(root, chinese, onVideoAudio, onFullscreenChange) {
       button.setAttribute('aria-pressed',String(!deck.muted));
       button.setAttribute('aria-label',t(deck.muted?'unmute':'mute'));
       button.title=t(deck.muted?'unmute':'mute');
-      button.textContent=t(deck.muted?'silent':'audible');
+      button.textContent=t(deck.muted?'unmute':'mute');
     }
 
     function toggleSound() {

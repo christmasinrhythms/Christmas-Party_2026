@@ -1,4 +1,4 @@
-import { schools } from './interior-content.mjs?v=school-room-names-20261127';
+import { schools } from './interior-content.mjs?v=manager-20261202';
 import { tryonSchools } from './tryon-looks.mjs?v=school-room-names-20261127';
 import { createSchoolFrame } from './tryon-frame.mjs?v=mirror-fit-20261126';
 

@@ -69,7 +69,7 @@ export function createSoundControls({t}){
  $('#musicExpand').addEventListener('click',()=>{const open=$('#soundPanel').hidden;$('#soundPanel').hidden=!open;$('#musicExpand').setAttribute('aria-expanded',String(open));$('#musicExpandIcon').textContent=open?'⌄':'⌃';render();});
  $('#soundPlayer').addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('#soundPanel').hidden){$('#soundPanel').hidden=true;$('#musicExpand').setAttribute('aria-expanded','false');$('#musicExpandIcon').textContent='⌃';$('#musicExpand').focus();render();}});
  document.addEventListener('click',event=>{if(orientationBlocked)return;unlock();const button=event.target.closest('button,a');if(!button||button.disabled||document.hidden||['elfHello','snowmanHello'].includes(button.id))return;void sound.playSfx(button.id==='doorLock'?'doorRing':'uiWoodTap',{volume:button.id==='doorLock'?1:.9});});
- function applyVolume(){sound.setMusicVolume(level*((phase==='intro'||tvAudible) ? .25 : 1));}
+ function applyVolume(){sound.setMusicVolume(tvAudible?0:level*(phase==='intro'?.25:1));}
  function stopEffects(){
   sound.stopSfx?.();
  }
