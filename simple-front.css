@@ -1,20 +1,17 @@
-/* Simple front page (2 Dec): no door entry or bottom menu, a quieter title and countdown,
-   the elf opens the Grand Hall and the TV opens the Xmas Video Challenge. */
-.scene-nav, #doorLock, .gable-logo { display: none !important; }
+/* The gold artwork is set on one line above the countdown. */
+.scene-nav, #doorLock { display: none !important; }
 
-/* Title in the site's serif, smaller and calmer than the gold logo */
-.front-title {
-  position: absolute; z-index: 3; margin: 0;
-  left: 972.9px; top: calc(492.15px - var(--clock-width, 357px) * .1207 - var(--clock-width, 357px) * .05);
+.countdown-object { --clock-width: var(--front-clock-width, 357px); }
+.gable-logo {
+  left: 972.9px;
+  top: calc(492.15px - var(--front-clock-width, 357px) * .121 - 14px);
+  width: 510px;
   transform: translate(-50%, -100%);
-  color: #5b3a22;
-  font: 400 calc(var(--clock-width, 357px) * .19)/1 'Bodoni 72', Didot, Georgia, 'Songti TC', serif;
-  letter-spacing: .01em; white-space: nowrap; pointer-events: none;
-  padding: .12em .55em .16em; border-radius: 999px;
-  background: radial-gradient(closest-side, #fffaf0f2 55%, #fff6e400);
-  text-shadow: 0 1px 0 #fffdf6;
+  overflow: visible;
 }
+body.phone-layout .gable-logo { width: calc(var(--front-clock-width, 357px) * 1.1); }
 
+.front-center, .front-showcase { display: contents; }
 
 /* Rundown board in the doorway (replaces the door) */
 .front-rundown {
@@ -34,12 +31,7 @@
 /* Clean, easy-to-read lettering on every sign (no decorative or engraved type) */
 .engraved-line { font-family: system-ui, -apple-system, 'PingFang TC', sans-serif !important; font-weight: 700 !important; letter-spacing: .01em; filter: none !important; color: #fff8ea !important; text-shadow: 0 1px 2px #2b170c, 0 0 6px #2b170c99 !important; }
 .bubble-rsvp { font-family: system-ui, -apple-system, 'PingFang TC', sans-serif !important; font-weight: 700; color: #47301c; }
-.front-title { font-family: Georgia, 'Songti TC', serif !important; }
 .elf-hotspot, .snowman-hotspot { cursor: pointer; }
-
-/* Phone */
-body.phone-layout .front-rundown { width: 236px; top: 600px; font-size: 13px; }
-body.phone-layout .front-title { font-size: calc(var(--clock-width, 357px) * .14); }
 
 /* Stripped-down Grand Hall: four doors, a short prompt and one way back */
 #houseInterior[data-scene="lobby"] .interior-return {
@@ -89,21 +81,6 @@ body.phone-layout .front-title { font-size: calc(var(--clock-width, 357px) * .14
 /* No "drag to explore" hint: everything important is on the signs */
 #exploreHint, .explore-hint { display: none !important; }
 
-/* Phone: two big buttons that are always on screen */
-.phone-quick { display: none; }
-body.phone-layout:not(.inside-house) .phone-quick {
-  position: fixed; z-index: 30; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%);
-  display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(calc(100% - 28px), 360px);
-}
-.phone-quick button {
-  display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px;
-  border: 1px solid #987243; border-radius: 14px; cursor: pointer;
-  background: linear-gradient(#fdf3df, #ecd3a4); color: #47301c;
-  box-shadow: inset 0 1px 0 #fffaf0, 0 6px 16px #2b170c66;
-  font: 700 16px/1.1 system-ui, -apple-system, 'PingFang TC', sans-serif;
-}
-body.phone-layout:not(.inside-house) #soundPlayer { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 64px) !important; }
-
 /* ===== Showcase props: a magic mirror by the elf (outfits) and a TV by the snowman (video reels) ===== */
 .front-mirror, .front-tv {
   position: absolute; z-index: 5; padding: 0; border: 0; background: none; cursor: pointer;
@@ -115,30 +92,32 @@ body.phone-layout:not(.inside-house) #soundPlayer { bottom: calc(max(14px, env(s
 .front-mirror:is(:hover,:focus-visible), .front-tv:is(:hover,:focus-visible) { animation-play-state: paused; transform: translateY(-6px) scale(1.05); filter: drop-shadow(0 0 22px #ffd77a); outline: none; }
 @keyframes prop-wiggle { 0%, 82%, 100% { transform: rotate(0); } 86% { transform: rotate(-3deg); } 90% { transform: rotate(3deg); } 94% { transform: rotate(-1.5deg); } }
 
-/* Mirror: gold oval frame on little legs, flipping through outfit photos */
-.mirror-glass {
-  position: relative; display: block; width: 136px; height: 178px; border-radius: 50% / 46%;
-  border: 11px solid transparent; overflow: hidden;
-  background: linear-gradient(#e9e4dc, #e9e4dc) padding-box, linear-gradient(140deg, #fff1b8, #c8933b 30%, #fbe39a 55%, #a46a1f 80%, #f3d27a) border-box;
-  box-shadow: 0 0 0 3px #7a4f17, 0 10px 22px #3a1f1077, inset 0 0 18px #0003;
-}
-.mirror-glass::before { content: "✦"; position: absolute; z-index: 2; top: -26px; left: 50%; transform: translateX(-50%); color: #f6d27a; font-size: 30px; text-shadow: 0 0 8px #fff3c4; }
-.mirror-glass img { display: block; position: absolute; inset: 0; width: 100% !important; height: 100% !important; max-width: none !important; object-fit: cover; object-position: 50% 20%; transition: opacity .26s ease, transform .26s ease; }
-.mirror-glass img.swap { opacity: 0; transform: scale(1.08); }
-.mirror-shine { position: absolute; inset: 0; background: linear-gradient(115deg, transparent 34%, #ffffff55 42%, transparent 50%); animation: mirror-shine 3.2s ease-in-out infinite; }
-@keyframes mirror-shine { 0% { transform: translateX(-120%); } 55%, 100% { transform: translateX(120%); } }
-.mirror-legs { display: block; width: 92px; height: 26px; margin-top: -3px;
-  background: linear-gradient(#b17a2c, #7a4f17) 50% 0 / 12px 18px no-repeat, linear-gradient(#b17a2c, #7a4f17) 50% 16px / 92px 9px no-repeat; border-radius: 4px; }
-
-/* TV: the same carved TV art as inside, playing a dance clip */
-.front-tv-screen {
-  position: relative; display: block; width: 236px; aspect-ratio: 1;
+/* The mirror and TV share the same carved wood case. */
+.front-prop-case {
+  position: relative; display: block; width: 100%; aspect-ratio: 1;
   background: url('assets/interior/atrium-television.png') center / 111% 100% no-repeat;
   filter: drop-shadow(0 10px 14px #3a1f1066);
 }
-.front-tv-screen video { position: absolute; left: 21%; top: 24%; width: 58%; height: 41%; object-fit: cover; border-radius: 14px; background: #1d1310; }
-.tv-noise { position: absolute; left: 21%; top: 24%; width: 58%; height: 41%; display: grid; place-items: center; border-radius: 14px; color: #ffdb8e; font: 28px/1 system-ui, sans-serif; text-shadow: 0 0 10px #ffb24d; animation: front-blink 1.6s ease-in-out infinite; pointer-events: none; }
-.front-tv-screen video[src] + .tv-noise { background: none; font-size: 0; }
+.mirror-glass, .front-prop-case video, .tv-noise {
+  position: absolute; left: 21%; top: 24%; width: 58%; height: 41%;
+  border-radius: 11% / 16%;
+}
+.mirror-glass {
+  display: block; overflow: hidden;
+  background: linear-gradient(135deg, #d9d5cb, #89898b 60%, #f6eee3);
+  box-shadow: inset 0 0 0 2px #fff5d5a6;
+}
+.mirror-glass img {
+  display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 20%;
+  transition: opacity .26s ease, transform .26s ease;
+}
+.mirror-glass img.swap { opacity: 0; transform: scale(1.08); }
+.mirror-shine { position: absolute; inset: 0; background: linear-gradient(115deg, transparent 34%, #ffffff66 42%, transparent 50%); animation: mirror-shine 3.2s ease-in-out infinite; }
+@keyframes mirror-shine { 0% { transform: translateX(-120%); } 55%, 100% { transform: translateX(120%); } }
+
+.front-prop-case video { object-fit: cover; background: #1d1310; }
+.tv-noise { display: grid; place-items: center; color: #ffdb8e; font: 28px/1 system-ui, sans-serif; text-shadow: 0 0 10px #ffb24d; animation: front-blink 1.6s ease-in-out infinite; pointer-events: none; }
+.front-prop-case video[src] + .tv-noise { font-size: 0; }
 @keyframes front-blink { 50% { opacity: .4; } }
 
 /* Labels under the props */
@@ -151,7 +130,33 @@ body.phone-layout:not(.inside-house) #soundPlayer { bottom: calc(max(14px, env(s
 }
 .front-label b { font-size: 20px; line-height: 1.1; font-weight: 800; }
 .front-label small { font-size: 14px; font-weight: 600; color: #9b1b1b; }
+.front-mirror .front-label { margin-top: -13px; }
 .front-tv .front-label { margin-top: -18px; }
+
+body.phone-layout .countdown-object,
+body.phone-layout .gable-logo { left: 960px; }
+body.phone-layout .front-center {
+  position: absolute; z-index: 4; left: 960px; top: 600px;
+  display: grid; justify-items: center; gap: 9px;
+  width: min(var(--front-clock-width, 357px), 330px);
+  transform: translateX(-50%);
+}
+body.phone-layout .front-rundown {
+  position: static; width: min(100%, 284px); transform: none;
+  padding: 10px 12px; font-size: 13px;
+}
+body.phone-layout .front-showcase {
+  display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+}
+body.phone-layout :is(.front-mirror, .front-tv) {
+  position: relative; left: auto; top: auto; width: 100%;
+}
+body.phone-layout .front-label {
+  width: 100%; margin-top: -8%; min-height: 48px; align-content: center; padding: 5px 4px;
+}
+body.phone-layout .front-label b { font-size: 19px; }
+body.phone-layout .front-label small { font-size: 13px; }
+body.phone-layout:not(.inside-house) #soundPlayer { bottom: max(14px, env(safe-area-inset-bottom)); }
 
 @media (prefers-reduced-motion: reduce) { .front-mirror, .front-tv, .mirror-shine, .tv-noise { animation: none; } }
 .address-dialog .dialog-link + .dialog-link { margin-left: 10px; }
