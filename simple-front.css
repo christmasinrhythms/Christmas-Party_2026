@@ -198,6 +198,28 @@ body.phone-layout .front-rundown {
   position: relative; left: auto; top: auto; width: 100%; height: auto;
   aspect-ratio: 1.09; transform: none;
 }
+body.phone-layout .front-rundown-face {
+  /* The paper panel starts below the carved crest and ends above the brass corners. */
+  inset: 25% 18% 20%;
+  gap: 1.25cqw;
+  font-size: 4.25cqw;
+  line-height: 1.16;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body.phone-layout .front-rundown h3 { font-size: 6.6cqw; }
+body.phone-layout .front-rundown ol { gap: .8cqw; }
+body.phone-layout .front-rundown li {
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 1.6cqw;
+}
+body.phone-layout .front-rundown p {
+  padding-top: 1.1cqw;
+  font-size: 3.7cqw;
+  line-height: 1.2;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
 body.phone-layout .front-showcase {
   position: relative; left: auto; top: auto; width: min(100%, 315px); transform: none;
 }
