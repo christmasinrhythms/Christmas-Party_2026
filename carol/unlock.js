@@ -1,7 +1,7 @@
 (async()=>{
  'use strict';
  const files=document.currentScript.dataset.scripts.split(',');
- const id='show-20261215',sw=navigator.serviceWorker, bytes=new TextEncoder();
+ const id='show-20261215-v2',sw=navigator.serviceWorker, bytes=new TextEncoder();
  document.body.hidden=true;
  const d=document.createElement('dialog');
  d.style.cssText='background:#310c0e;color:#ffedca;max-width:92vw;border:1px solid #c49b67;padding:2.4em;text-align:center;border-radius:22px;box-shadow:0 20px 80px #0006;font:18px system-ui';
@@ -13,11 +13,12 @@
  let key;
  async function load(pass){
   const master=await crypto.subtle.importKey('raw',bytes.encode(pass),'PBKDF2',false,['deriveKey']);
-  key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:bytes.encode('gingerbread-20261215-show'),iterations:310000},master,{name:'AES-GCM',length:256},false,['decrypt']);
-  const response=await fetch('bank.bin');if(!response.ok)throw Error('題庫未能載入，請檢查網絡。');
+  const wrappingKey=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:bytes.encode('gingerbread-20261215-show'),iterations:310000},master,{name:'AES-GCM',length:256},false,['decrypt']);
+  const response=await fetch('bank.bin?v=2',{cache:'no-store'});if(!response.ok)throw Error('題庫未能載入，請檢查網絡。');
   const raw=await response.arrayBuffer();
-  const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12),additionalData:bytes.encode('bank.bin')},key,raw.slice(12));
-  window.SONG_FESTIVAL_CURRENT=JSON.parse(new TextDecoder().decode(data));
+  const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12),additionalData:bytes.encode('bank.bin')},wrappingKey,raw.slice(12));
+  key=await crypto.subtle.importKey('raw',data.slice(0,32),'AES-GCM',false,['decrypt']);
+  window.SONG_FESTIVAL_CURRENT=JSON.parse(new TextDecoder().decode(data.slice(32)));
   if(!sw)throw Error('請用 Chrome 或 Edge 開啟。');
   sw.addEventListener('message',e=>{if(e.data==='festival-key')e.ports[0]?.postMessage(key)});
   await sw.register('./stage-worker.js',{scope:'./'});
@@ -32,5 +33,6 @@
   try{await load(pass.trim())}catch(e){sessionStorage.removeItem(id);if(!d.open)show();msg(e.name==='OperationError'?'密碼不符，請再試。':e.message);d.querySelector('button').disabled=false}
  }
  d.querySelector('form').onsubmit=e=>{e.preventDefault();tryPass(d.querySelector('input').value)};
+ sessionStorage.removeItem('show-20261215');
  const saved=sessionStorage.getItem(id);if(saved)await tryPass(saved);else show();
 })();
