@@ -8,10 +8,10 @@ const questionCount=count=>bi(count+' 題',count===1?'1 question':count+' questi
 const params=new URLSearchParams(location.search);let view=params.get('view')||'host',variant=params.get('variant')||'A',editing=null,mediaEditor=null,deadline=null,toastTimer,playerConnection=false;
 const labels={A:'A · 主持工作桌',B:'B · 導覽側欄',C:'C · 專注單欄'};if(!labels[variant])variant='A';if(!['host','library','plan','player'].includes(view))view='library';
 const rules=window.festivalRules;
-const sounds={correct:new Audio('correct.wav'),wrong:new Audio('wrong.wav')};
+const sounds={correct:new Audio('correct.wav?v=hall2'),wrong:new Audio('wrong.wav?v=hall2')};
 function effect(key){
   for(const f of Object.values(sounds)) f.pause();
-  const f=sounds[key];f.currentTime=0;f.volume=key==='correct'?.9:.42;
+  const f=sounds[key];f.currentTime=0;f.volume=1;
   f.play().catch(()=>toast('請按聲效鍵重試'));
 }
 let introToken=0;
