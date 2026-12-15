@@ -1,0 +1,347 @@
+.view-library {
+  --library-surface: #17211c;
+  --library-field: #101815;
+  --library-raised: #223027;
+  --library-line: #34483b;
+  --library-field-line: #4d6354;
+  --library-cream: #f6f2e6;
+  --library-muted: #b1c0b4;
+  --library-lime: #dff994;
+  --library-danger: #ffc1be;
+  color-scheme: dark;
+  background: var(--library-field);
+  color: var(--library-cream);
+}
+
+.view-library #app {
+  max-width: 1440px;
+  padding-top: clamp(26px, 3.3vw, 48px);
+}
+
+.view-library #app .intro {
+  align-items: flex-end;
+  margin-bottom: 26px;
+  padding-bottom: 23px;
+  border-bottom: 1px solid var(--library-line);
+}
+
+.view-library #app .intro h1 {
+  margin: 4px 0 9px;
+  font-size: clamp(30px, 3.1vw, 46px);
+  line-height: 1.2;
+  letter-spacing: -.04em;
+}
+
+.view-library #app .intro .actions { flex: 0 0 auto; }
+
+.view-library #app .eyebrow {
+  color: var(--library-lime);
+  font-size: 11px;
+}
+
+.view-library #app .subtle,
+.view-library #app .muted,
+.view-library #app .footnote {
+  color: var(--library-muted);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.view-library #app button {
+  min-height: 44px;
+  padding: 8px 13px;
+  border: 1px solid var(--library-field-line);
+  border-radius: 8px;
+  background: var(--library-raised);
+  color: var(--library-cream);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.view-library #app button:hover:not(:disabled) {
+  border-color: var(--library-muted);
+  background: #2d3d32;
+}
+
+.view-library #app button.primary {
+  border-color: var(--library-lime);
+  background: var(--library-lime);
+  color: #17210f;
+  font-weight: 750;
+}
+
+.view-library #app button.primary:hover:not(:disabled) {
+  border-color: #edffbf;
+  background: #edffbf;
+}
+
+.view-library #app button.danger { color: var(--library-danger); }
+
+.view-library #app :is(button, input, textarea, select):focus-visible {
+  outline: 2px solid var(--library-lime);
+  outline-offset: 3px;
+}
+
+.view-library #app .library-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.view-library #app .library-layout > .panel {
+  min-width: 0;
+  padding: clamp(16px, 2vw, 26px);
+  border: 1px solid var(--library-line);
+  border-radius: 16px;
+  background: var(--library-surface);
+}
+
+.view-library #app .panel-heading {
+  gap: 12px;
+  margin: 0 0 18px;
+}
+
+.view-library #app .panel-heading h2 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.3;
+  letter-spacing: -.025em;
+}
+
+.view-library #app .badge {
+  padding: 4px 8px;
+  border-color: var(--library-line);
+  background: var(--library-raised);
+  color: var(--library-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.view-library #app .panel-heading .badge {
+  flex: 0 0 auto;
+  color: var(--library-lime);
+}
+
+.view-library #app .library-section-title {
+  margin: 4px 0 13px;
+  padding-top: 14px;
+  border-top: 1px solid var(--library-line);
+  color: var(--library-lime);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.view-library #app #questionForm .grid2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 14px;
+}
+
+.view-library #app #questionForm label {
+  min-width: 0;
+  margin-bottom: 16px;
+  color: var(--library-cream);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+.view-library #app #questionForm label > span {
+  margin-top: 7px;
+  color: var(--library-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.view-library #app #questionForm :is(input, textarea, select) {
+  min-height: 44px;
+  margin-top: 7px;
+  padding: 9px 11px;
+  border: 1px solid var(--library-field-line);
+  border-radius: 8px;
+  background: var(--library-field);
+  color: var(--library-cream);
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.view-library #app #questionForm textarea { min-height: 82px; }
+.view-library #app #questionForm textarea::placeholder { color: #9cac9f; }
+.view-library #app input[hidden] { display: none; }
+
+.view-library #app .audio-fields {
+  padding: 14px;
+  border: 1px solid var(--library-line);
+  border-radius: 11px;
+  background: #1c2922;
+}
+
+.view-library #app .audio-fields:has(#revealFile) { background: #262b20; }
+
+.view-library #app #questionForm .audio-fields > label {
+  margin-bottom: 9px;
+  color: var(--library-lime);
+  font-size: 14px;
+}
+
+.view-library #app #questionForm input[type=file] {
+  padding: 5px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.view-library #app #questionForm input::file-selector-button {
+  min-height: 32px;
+  margin-right: 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--library-field-line);
+  border-radius: 5px;
+  background: var(--library-raised);
+  color: var(--library-cream);
+  cursor: pointer;
+}
+
+.view-library #app .media-meta {
+  margin: 8px 0 13px;
+  color: var(--library-muted);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.view-library #app .audio-fields .media-meta:last-child { margin-bottom: 0; }
+
+.view-library #app #questionForm > .actions {
+  padding-top: 12px;
+  border-top: 1px solid var(--library-line);
+}
+
+.view-library #app .library-layout .preview-note {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-left: 2px solid #8da46f;
+  border-radius: 4px 8px 8px 4px;
+  background: var(--library-raised);
+  color: var(--library-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.view-library #app #questionList {
+  scrollbar-color: var(--library-field-line) var(--library-surface);
+}
+
+.view-library #app .sample-row {
+  position: relative;
+  padding: 13px 0;
+  border-top: 1px solid var(--library-line);
+  gap: 10px;
+  align-items: start;
+  scroll-margin-block: 8px;
+}
+
+.view-library #app .sample-row.active {
+  padding-inline: 8px;
+  border-radius: 8px;
+  background: #293922;
+}
+
+.view-library #app .sample-row .number {
+  display: grid;
+  place-items: center;
+  min-width: 30px;
+  min-height: 30px;
+  padding: 3px;
+  border-radius: 6px;
+  background: var(--library-raised);
+  color: var(--library-lime);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.view-library #app .sample-content { overflow-wrap: anywhere; }
+
+.view-library #app .sample-content h3 {
+  margin: 2px 0 5px;
+  font-size: 16px;
+  font-weight: 750;
+  line-height: 1.35;
+}
+
+.view-library #app .sample-content p {
+  margin: 0 0 7px;
+  color: var(--library-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.view-library #app .sample-content .badge {
+  display: inline-block;
+  border-radius: 6px;
+  text-wrap: pretty;
+}
+
+.view-library #app .row-buttons {
+  flex: 0 1 auto;
+  justify-content: end;
+  column-gap: 5px;
+  max-width: none;
+}
+
+.view-library #app .row-buttons button { padding-inline: 7px; }
+
+.view-library #app .footnote {
+  margin: 11px 0 0;
+  padding-top: 13px;
+  border-color: var(--library-line);
+}
+
+.view-library #app .flow { border-color: var(--library-line); }
+.view-library #app :is(.flow span, .empty) { color: var(--library-muted); }
+.view-library #app .flow-number { color: var(--library-lime); }
+
+.view-library.layout-C #app .library-layout { grid-template-columns: minmax(0, 1fr); }
+
+@media (min-width: 981px) {
+  .view-library:not(.layout-C) #app .library-layout > .panel:last-child {
+    position: sticky;
+    top: 18px;
+  }
+
+  .view-library:not(.layout-C) #app #questionList {
+    max-height: clamp(210px, calc(100svh - 355px), 680px);
+    padding: 0 5px 4px 2px;
+    overflow: auto;
+    scrollbar-gutter: stable;
+  }
+}
+
+@media (max-width: 1150px) {
+  .view-library.layout-B #app .library-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .view-library.layout-B #app .library-layout > .panel:last-child { position: static; }
+  .view-library.layout-B #app #questionList { max-height: none; overflow: visible; }
+}
+
+@media (max-width: 980px) {
+  .view-library #app .intro { display: grid; }
+  .view-library #app .intro .actions { margin-top: 0; }
+  .view-library #app .library-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 540px) {
+  .view-library #app .intro { gap: 14px; }
+
+  .view-library #app #questionForm .grid2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .view-library #app #questionForm .audio-fields .grid2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .view-library #app .sample-row { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  .view-library #app .row-buttons { grid-column: 2; justify-content: start; }
+}

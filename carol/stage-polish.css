@@ -1,0 +1,369 @@
+.stage-screen {
+  --stage-bg: #101815;
+  --stage-ink: #f9f4e7;
+  --stage-muted: #bdc8bb;
+  --stage-lime: #dff994;
+  --stage-line: #4a5a4d;
+  --stage-inset: clamp(18px, 4.2vw, 96px);
+  background: var(--stage-bg);
+  color: var(--stage-ink);
+}
+
+.stage-screen:fullscreen {
+  background: var(--stage-bg);
+}
+
+.stage-screen .screen-shell {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto;
+  gap: 0 clamp(12px, 2.4vw, 40px);
+  height: 100dvh;
+  min-height: 0;
+  padding: clamp(14px, 3.7vh, 54px) var(--stage-inset) clamp(12px, 3vh, 42px);
+  background: radial-gradient(ellipse at 50% 46%, #263a2c 0%, var(--stage-bg) 73%);
+}
+
+.stage-screen .screen-brand {
+  grid-column: 1 / -1;
+  align-items: baseline;
+  padding: 0 0 clamp(9px, 1.7vh, 24px);
+  border-color: var(--stage-line);
+}
+
+.stage-screen .screen-brand b {
+  flex: none;
+  font-size: clamp(24px, 3.6vmin, 62px);
+  font-weight: 850;
+  letter-spacing: .05em;
+  line-height: 1.05;
+}
+
+.stage-screen .screen-brand span {
+  color: var(--stage-ink);
+  font-size: clamp(12px, 2.55vmin, 38px);
+  font-weight: 700;
+  letter-spacing: .045em;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.stage-screen .screen-shell .stage {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-items: center;
+  padding: clamp(8px, 1.65vh, 25px) 0 0;
+}
+
+.stage-screen .stage-top {
+  gap: 16px;
+  align-items: center;
+}
+
+.stage-screen .stage-type {
+  color: var(--stage-muted);
+  font-size: clamp(12px, 2.35vmin, 36px);
+  font-weight: 650;
+  letter-spacing: .02em;
+  overflow-wrap: anywhere;
+}
+
+.stage-screen .clock {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: .17em;
+  padding: .17em .3em .2em;
+  border: 1px solid var(--stage-lime);
+  border-radius: 5px;
+  color: var(--stage-lime);
+  background: #dff99410;
+  font: 800 clamp(28px, 7.6vmin, 112px)/.95 ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.stage-screen .clock small {
+  margin: 0 !important;
+  font-size: .27em !important;
+  letter-spacing: .05em;
+}
+
+.stage-screen .clock.urgent {
+  color: #ffb1a3;
+  border-color: #ffb1a3;
+  background: #ffb1a312;
+}
+
+.stage-screen .stage[data-phase="paused"] .clock,
+.stage-screen .stage[data-phase="ready"] .clock {
+  color: var(--stage-ink);
+  border-color: var(--stage-line);
+  background: #10181570;
+}
+
+.stage-screen .stage-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: clamp(7px, 1.6vh, 28px);
+  align-self: stretch;
+  min-height: 0;
+  padding: clamp(8px, 1.7vh, 25px) 2px;
+  overflow: auto;
+}
+
+.stage-screen .stage-content > * {
+  flex: 0 0 auto;
+}
+
+.stage-screen .screen-shell .music-symbol {
+  --note-size: clamp(26px, 6.4vmin, 100px);
+  width: var(--note-size);
+  height: var(--note-size);
+  margin: 0;
+  border: 1px solid var(--stage-line);
+  border-radius: 50%;
+  background: #10181570;
+  box-shadow: none;
+}
+
+.stage-screen .music-symbol span {
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: transparent;
+  color: var(--stage-lime);
+  font-size: calc(var(--note-size) * .57);
+  font-weight: 750;
+  line-height: 1;
+}
+
+.stage-screen .music-symbol.running {
+  animation: none;
+}
+
+.stage-screen .screen-shell .stage h2 {
+  max-width: 95%;
+  margin: 0;
+  font-size: clamp(26px, 7.2vmin, 105px);
+  font-weight: 850;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.stage-screen .stage[data-phase]:not([data-phase="ready"]) h2 {
+  display: none;
+}
+
+.stage-screen .screen-shell .clue {
+  max-width: 94%;
+  margin: 0;
+  color: var(--stage-ink);
+  font-size: clamp(22px, 6.9vmin, 100px);
+  font-weight: 780;
+  line-height: 1.18;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.stage-screen .clue > span {
+  display: block;
+}
+
+.stage-screen .clue > span + span {
+  margin-top: .22em;
+}
+
+.stage-screen .stage[data-phase="ready"] .clue {
+  color: var(--stage-muted);
+  font-size: clamp(15px, 3vmin, 46px);
+  font-weight: 550;
+  line-height: 1.45;
+}
+
+.stage-screen .screen-shell .stage:has(.clue-image) .clue,
+.stage-screen .screen-shell .stage[data-density="high"] .clue {
+  font-size: clamp(17px, 4.5vmin, 68px);
+  line-height: 1.2;
+}
+
+.stage-screen .screen-shell .clue-image {
+  flex: 0 1 auto;
+  width: auto;
+  height: clamp(90px, 39dvh, 620px);
+  min-height: min(70px, 18dvh);
+  max-width: 96%;
+  margin: 0;
+  object-fit: contain;
+}
+
+.stage-screen .screen-shell .preview-note {
+  max-width: 92%;
+  margin: 0;
+  padding: .45em .72em;
+  border-color: var(--stage-lime);
+  background: #dff99414;
+  color: var(--stage-lime);
+  font-size: clamp(13px, 2.65vmin, 40px);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.stage-screen .screen-shell:has(.answer-reveal) {
+  background: radial-gradient(ellipse at 50% 46%, #46512c 0%, var(--stage-bg) 72%);
+}
+
+.stage-screen .stage:has(.answer-reveal) :is(.music-symbol, .clue, .clue-image, .preview-note) {
+  display: none;
+}
+
+.stage-screen .stage:has(.answer-reveal) .clock {
+  visibility: hidden;
+}
+
+.stage-screen .screen-shell .answer-reveal {
+  display: grid;
+  justify-items: center;
+  gap: .13em;
+  max-width: 94%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--stage-lime);
+  font-size: clamp(27px, 10.8vmin, 168px);
+  font-weight: 850;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.stage-screen .answer-reveal small {
+  margin: 0 0 .32em;
+  padding: .5em .85em;
+  border-radius: 3px;
+  color: var(--stage-bg);
+  background: var(--stage-lime);
+  font-size: clamp(12px, 2.3vmin, 34px);
+  font-weight: 800;
+  letter-spacing: .06em;
+  line-height: 1.2;
+}
+
+.stage-screen .answer-reveal .muted {
+  color: var(--stage-ink);
+  font-size: clamp(17px, 4.5vmin, 68px);
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.stage-screen .screen-shell .stage .state {
+  margin: 0;
+  padding: 0 0 clamp(8px, 1.55vh, 22px);
+  color: var(--stage-muted);
+  font-size: clamp(12px, 2.35vmin, 35px);
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.stage-screen .state #phaseText {
+  color: var(--stage-ink);
+}
+
+.stage-screen .screen-scores {
+  grid-column: 1;
+  display: flex;
+  justify-content: flex-start;
+  gap: clamp(6px, 1.1vw, 22px);
+  padding: clamp(8px, 1.55vh, 24px) 0 0;
+  border-top: 1px solid var(--stage-line);
+}
+
+.stage-screen .screen-scores:empty {
+  display: none;
+}
+
+.stage-screen .screen-scores > div {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: clamp(7px, 1.35vw, 28px);
+  justify-content: space-between;
+  min-width: min(136px, 100%);
+  max-width: 100%;
+  padding: .29em .67em;
+  border: 1px solid var(--stage-line);
+  border-radius: 4px;
+  background: #101815a6;
+  font-size: clamp(12px, 2.55vmin, 38px);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.stage-screen .screen-scores strong {
+  flex: none;
+  margin: 0;
+  color: var(--stage-lime);
+  font: 800 1.35em/1 ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.stage-screen .screen-controls {
+  grid-column: 2;
+  grid-row: 3;
+  position: static;
+  align-items: flex-end;
+  justify-content: flex-end;
+  align-self: end;
+  gap: 6px;
+  padding: 0 0 2px;
+  opacity: 1;
+  transition: none;
+}
+
+.stage-screen .screen-controls button {
+  min-height: 36px;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: none;
+  color: var(--stage-muted);
+  font-size: clamp(11px, 1.6vmin, 22px);
+  white-space: nowrap;
+}
+
+.stage-screen .screen-controls button:hover {
+  border-color: var(--stage-line);
+  color: var(--stage-ink);
+}
+
+.stage-screen .screen-controls button:focus-visible {
+  outline-color: var(--stage-lime);
+}
+
+@media (max-width: 520px) {
+  .stage-screen .screen-shell {
+    grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr);
+  }
+
+  .stage-screen .screen-controls {
+    grid-column: 1;
+    grid-row: 4;
+    padding-top: 6px;
+  }
+
+  .stage-screen .screen-brand {
+    gap: 12px;
+  }
+
+  .stage-screen .screen-scores > div {
+    min-width: min(100px, 100%);
+  }
+}
+.stage-screen .stage-timing {display:flex;align-items:center;gap:clamp(8px,2vw,32px)}
+.stage-screen .stage-phase {color:var(--stage-ink);font-size:clamp(13px,2.5vmin,32px);font-weight:700;text-align:right}
+.stage-screen .stage[data-phase="paused"] .stage-phase {color:#f4d7aa}
+.stage-screen .stage[data-phase="ended"] .stage-phase {color:#ffb1a3}

@@ -1,0 +1,314 @@
+/* Audience projection. Keep the frame quiet and give the current clue the floor. */
+.stage-screen,
+body.stage-screen .screen-shell {
+  --stage-bg: #1b1013;
+  --stage-ink: #fff4e1;
+  --stage-muted: #e2cdbf;
+  --stage-lime: #edc88c;
+  --stage-line: #936c56;
+  --stage-panel: #28171a;
+  --stage-sans: "Avenir Next", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  font-family: var(--stage-sans);
+}
+
+body.stage-screen .screen-shell,
+body.stage-screen .screen-shell:has(.answer-reveal) {
+  --stage-inset: clamp(16px, 5.3vw, 112px);
+  --stage-top-inset: clamp(14px, 3.2vh, 42px);
+  --stage-shade: radial-gradient(ellipse at 50% 45%, #1a1113ee 0%, #1a1113c2 44%, #1a11134a 84%);
+  padding: var(--stage-top-inset) var(--stage-inset) clamp(9px, 2.1vh, 29px);
+  background:
+    var(--stage-shade),
+    linear-gradient(180deg, #190e13ae, #190e13a6),
+    url("preview-assets/festival-stage.webp") center / cover no-repeat,
+    radial-gradient(ellipse at 50% 85%, #3c2025, var(--stage-bg) 76%);
+}
+
+body.stage-screen .screen-shell:has(.answer-reveal) {
+  --stage-shade: radial-gradient(ellipse at 50% 78%, #48252867 0%, #1a111387 44%, #1a11134a 84%);
+}
+
+.stage-screen .screen-brand {
+  align-items: center;
+  gap: clamp(12px, 3vw, 54px);
+  border-color: #edc88c66;
+  padding-block-end: clamp(11px, 2.1vh, 26px);
+}
+
+.stage-screen .screen-brand b {
+  color: var(--stage-lime);
+  font-size: clamp(18px, 3.25vmin, 52px);
+  font-weight: 750;
+  letter-spacing: .075em;
+  white-space: nowrap;
+}
+
+.stage-screen .screen-brand .screen-round {
+  color: var(--stage-ink);
+  font-size: clamp(.85rem, 2.35vmin, 2rem);
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: .025em;
+  text-wrap: balance;
+}
+
+.stage-screen .screen-shell .stage {
+  padding-block-start: clamp(8px, 1.5vh, 20px);
+}
+
+.stage-screen .stage-top {
+  min-height: clamp(2.6rem, 7vh, 6.25rem);
+}
+
+.stage-screen .stage-type {
+  color: var(--stage-lime);
+  font-size: clamp(.82rem, 2.35vmin, 2.2rem);
+  font-weight: 750;
+  letter-spacing: .045em;
+}
+
+.stage-screen :is(.stage-type, .stage-phase) .ui-label {
+  display: grid;
+  gap: .15em;
+}
+
+.stage-screen :is(.stage-type, .stage-phase, .state) .ui-en {
+  color: var(--stage-muted);
+  font-size: clamp(.7rem, 1.55vmin, 1.4rem);
+  font-weight: 600;
+  letter-spacing: .07em;
+  opacity: 1;
+  text-transform: uppercase;
+}
+
+.stage-screen .stage-phase {
+  color: var(--stage-ink);
+  font-size: clamp(.78rem, 1.9vmin, 1.75rem);
+  font-weight: 650;
+}
+
+.stage-screen .stage[data-phase="ready"] :is(.stage-phase, .stage-type, .clock) {
+  visibility: hidden;
+}
+
+.stage-screen .stage-top .clock {
+  inline-size: clamp(4.25rem, 12.4vmin, 10rem);
+  min-block-size: clamp(2.55rem, 6.8vmin, 6rem);
+  align-items: center;
+  background: #211518e8;
+  color: var(--stage-lime);
+  border-color: #edc88c80;
+  border-radius: clamp(4px, .8vmin, 13px);
+  box-shadow: 0 8px 22px #120a0d55;
+  font-size: clamp(1.4rem, 5.2vmin, 5.5rem);
+  line-height: 1;
+}
+
+.stage-screen .clock.urgent {
+  color: #ffd4ce;
+  border-color: #ecaaa3;
+  background: #4a2025;
+}
+
+.stage-screen .stage-content {
+  scrollbar-color: var(--stage-line) transparent;
+}
+
+.stage-screen .question-display {
+  text-align: center;
+}
+
+.stage-screen .screen-shell .stage:is([data-phase="round-ended"], [data-phase="finished"]) { display: grid; place-items: center; }
+
+.stage-screen .stage:is([data-phase="ready"], [data-phase="round-ended"], [data-phase="finished"]) .question-display h2 {
+  display: grid;
+  justify-items: center;
+  gap: clamp(12px, 2.2vh, 28px);
+  color: var(--stage-ink);
+  font-size: clamp(2.25rem, 8.4vmin, 8rem);
+  letter-spacing: .025em;
+}
+
+.stage-screen .stage:is([data-phase="ready"], [data-phase="round-ended"], [data-phase="finished"]) .question-display h2::before {
+  content: "";
+  inline-size: clamp(28px, 5vmin, 70px);
+  block-size: .14rem;
+  background: var(--stage-lime);
+}
+
+.stage-screen .stage:is([data-phase="ready"], [data-phase="round-ended"], [data-phase="finished"]) .question-display .ui-en {
+  color: var(--stage-lime);
+  font-size: clamp(.85rem, 2.4vmin, 2.35rem);
+  font-weight: 650;
+  letter-spacing: .22em;
+  opacity: 1;
+  text-transform: uppercase;
+}
+
+.stage-screen .screen-shell .stage .question-display .clue {
+  max-inline-size: min(100%, 30ch);
+  color: var(--stage-ink);
+  font-weight: 750;
+}
+
+.stage-screen .screen-shell .stage .question-display .clue[data-copy="long"] {
+  max-inline-size: min(100%, 42ch);
+  line-height: 1.27;
+}
+
+.stage-screen .screen-shell .stage .question-display .clue-image {
+  inline-size: min(100%, 1380px);
+}
+
+.stage-screen .screen-shell .stage .question-display :is(.emoji-caption, .clue-image + .clue) {
+  color: var(--stage-muted);
+  font-weight: 650;
+}
+
+.stage-screen .screen-shell .stage-hint {
+  border-color: #edc88c70;
+  border-radius: clamp(5px, 1vmin, 14px);
+  background: #382629f0;
+  color: var(--stage-ink);
+}
+
+.stage-screen .stage-hint .hint-label,
+.stage-screen .stage-hint .hint-label .ui-en {
+  color: var(--stage-lime);
+}
+
+.stage-screen .stage-wait {
+  max-inline-size: 100%;
+  border-color: #edc88c85;
+  border-radius: clamp(8px, 1.5vmin, 20px);
+  background: #2e1a1de8;
+  color: var(--stage-ink);
+  box-shadow: 0 18px 60px #160c1199;
+}
+
+.stage-screen .stage-wait > strong {
+  color: var(--stage-lime);
+}
+
+.stage-screen .stage-wait .ui-en {
+  color: var(--stage-muted);
+  opacity: 1;
+}
+
+.stage-screen .stage[data-phase="revealed"] .answer-reveal {
+  gap: .27em;
+  background: #28171aed;
+  border-color: #edc88c7a;
+  border-radius: clamp(7px, 1.3vmin, 17px);
+  color: var(--stage-ink);
+  box-shadow: 0 18px 54px #160c1170;
+}
+
+.stage-screen .stage[data-phase="revealed"] .answer-reveal small {
+  margin: 0;
+  padding: 0 0 .52em;
+  color: var(--stage-lime);
+  background: transparent;
+  border-radius: 0;
+  border-bottom: 1px solid #edc88c88;
+  letter-spacing: .08em;
+}
+
+.stage-screen .stage[data-phase="revealed"] .answer-reveal .muted {
+  color: var(--stage-muted);
+  font-weight: 600;
+}
+
+.stage-screen .stage[data-phase="revealed"] .answer-copy {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.stage-screen .stage[data-phase="revealed"] .answer-reveal .answer-artist {
+  color: var(--stage-lime);
+  font-size: clamp(20px,3.7vmin,60px);
+  line-height: 1.18;
+}
+
+.stage-screen .stage[data-phase="revealed"] .answer-image {
+  max-inline-size: 100%;
+  max-block-size: 24dvh;
+  object-fit: contain;
+}
+
+.stage-screen .stage[data-has-mv] :is(#stageRevealVideo, #stageRevealFrame) {
+  border: 1px solid #edc88c78;
+  border-radius: clamp(6px, 1.15vmin, 15px);
+  background: #160f11;
+  box-shadow: 0 18px 58px #160c1180;
+}
+
+.stage-screen .screen-shell .stage .state {
+  color: var(--stage-lime);
+  font-size: clamp(.82rem, 2.05vmin, 1.8rem);
+  padding-block-end: clamp(3px, .6vh, 10px);
+}
+
+.stage-screen .screen-scores {
+  align-content: flex-start;
+  max-block-size: 23dvh;
+  overflow-y: auto;
+  scrollbar-color: var(--stage-line) transparent;
+}
+
+.stage-screen .screen-scores > div {
+  min-width: 0;
+  gap: clamp(7px, 1vw, 22px);
+  padding: .32em .6em;
+  background: #221518e8;
+  border-color: #936c5666;
+  font-size: clamp(.8rem, 1.85vmin, 1.5rem);
+}
+
+.stage-screen .screen-controls {
+  gap: 3px 8px;
+  padding: 0;
+}
+
+.stage-screen .screen-controls :is(button, a) {
+  min-height: 44px;
+  color: var(--stage-muted);
+}
+
+.stage-screen .screen-controls [data-action="fullscreen"] {
+  border-color: #936c5680;
+  background: #261619;
+  color: var(--stage-ink);
+}
+
+.stage-screen:fullscreen .screen-controls:not(:focus-within):not(:hover) {
+  opacity: 0;
+}
+
+@media (max-aspect-ratio: 4/3), (max-height: 550px) {
+  .stage-screen .screen-shell .stage-content {
+    overflow-y: auto;
+    align-content: start;
+  }
+
+  .stage-screen .stage[data-phase="ready"] .question-display {
+    min-height: 100%;
+  }
+
+  .stage-screen .stage[data-has-mv] .answer-reveal {
+    font-size: clamp(1.3rem, 5.1vmin, 3rem);
+  }
+}
+
+@media (max-width: 520px) {
+  .stage-screen .screen-brand b {letter-spacing: .03em}
+
+  .stage-screen .screen-controls {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-screen .screen-controls :is(button, a) {transition: none}
+}

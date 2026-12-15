@@ -1,0 +1,117 @@
+.plan-round-empty h2,.plan-round-editor h2 {margin:0 0 9px}
+.plan-round-empty p {max-width:460px;margin:0 0 16px;color:var(--muted);line-height:1.55}
+.plan-round-empty button,.plan-folder-actions button,.plan-round-delete button,.plan-round-editor button {min-height:44px}
+.plan-round .panel-heading h2 {font-size:18px;overflow-wrap:anywhere}
+.plan-genre-filter {margin-top:3px}
+.plan-folder-actions {
+  display:flex;align-items:center;flex-wrap:wrap;gap:6px;
+  margin:10px 0 12px;padding-bottom:10px;border-bottom:1px solid var(--line);
+}
+.plan-folder-actions button[data-round-move] {min-width:44px}
+.plan-folder-actions button[data-round-remove] {margin-inline-start:auto}
+.plan-round-editor {
+  background:#111d17;border-color:#7b6647;
+}
+.plan-round .plan-round-editor {margin:0 0 12px}
+.plan-round-fields {
+  display:grid;grid-template-columns:minmax(0,1.3fr) repeat(2,minmax(0,1fr));
+  gap:10px;margin:12px 0;
+}
+.plan-round-fields label {margin:0}
+.plan-round-fields :is(select,input) {min-height:44px}
+.plan-round-delete {
+  margin-bottom:12px;padding:12px;border:1px solid #9a5b65;border-radius:10px;
+  background:#a330421f;
+}
+.plan-round-delete p {margin:0 0 8px}
+.plan-draw {
+  display:grid;
+  gap:12px;
+  padding:14px;
+  margin:10px 0 14px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:#111d17;
+}
+.plan-draw-heading,.plan-draw-remainder {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:8px;
+}
+.plan-draw h3 {margin:0;font-size:1.05rem}
+.plan-draw-criterion {
+  display:grid;
+  gap:8px;
+  padding:10px;
+  border:1px solid var(--line);
+  border-radius:8px;
+}
+.plan-draw-criterion h4 {margin:0;font-size:.95rem}
+.plan-draw-criterion [data-criterion-remove] {font-size:.8rem}
+.plan-order .plan-question-meta {display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
+.view-plan .plan-item .plan-song {
+  display:flex;align-items:center;gap:7px;min-height:34px;max-width:100%;
+  padding:2px 0;border:0;background:none;text-align:left;white-space:normal;
+}
+.plan-song b {min-width:0;overflow-wrap:anywhere}
+.plan-song span {color:var(--gold);flex:none}
+.plan-song:hover b {text-decoration:underline;text-underline-offset:.18em}
+.plan-question-dialog {
+  width:min(760px,calc(100% - 24px));max-height:calc(100dvh - 28px);
+  padding:0;border:1px solid #7b6647;border-radius:12px;
+  background:#152019;color:var(--ink);overscroll-behavior:contain;
+}
+.plan-question-dialog::backdrop {background:#080d0bd9}
+.plan-question-dialog > .bank-editor {padding:0;border:0;border-radius:0;background:none}
+.plan-question-dialog .panel-heading {
+  position:sticky;top:0;z-index:2;display:flex;align-items:center;flex-wrap:wrap;
+  gap:8px;margin:0;padding:14px 18px;border-bottom:1px solid var(--line);background:#1c2821;
+}
+.plan-question-dialog .panel-heading h2 {flex:1 1 auto;margin:0}
+.plan-question-dialog .panel-heading button {min-height:40px}
+.plan-question-dialog .panel-heading button[data-close-question-editor] {font-size:1.4rem;line-height:1}
+.plan-question-dialog form {padding:0 18px 18px}
+.plan-question-dialog #revealEditor {scroll-margin-top:138px}
+.plan-question-feedback {flex-basis:100%;margin:0;color:var(--gold);font-size:.9rem}
+.plan-draw-controls,.plan-draw-quota {
+  display:grid;
+  grid-template-columns:minmax(0,.85fr) minmax(0,1.4fr) minmax(0,1fr);
+  align-items:end;
+  gap:8px;
+}
+.plan-draw-quota {grid-template-columns:minmax(0,1fr) minmax(76px,.34fr) auto 40px}
+.plan-draw-quotas {display:grid;gap:8px}
+.plan-draw label,.plan-draw .actions {margin:0}
+.plan-draw label .ui-en {white-space:normal}
+.plan-draw :is(input,select,button) {min-height:40px}
+.plan-draw output {
+  min-width:0;
+  padding-block:9px;
+  white-space:nowrap;
+  color:var(--workspace-accent,var(--gold));
+  font-size:.875rem;
+}
+.plan-draw-remainder {color:var(--muted);font-size:.875rem}
+.plan-draw-feedback {color:#ffd1ab;margin:0;font-size:.9rem;line-height:1.55}
+.plan-draw-feedback:empty {display:none}
+.desk-heading .round-genre {padding-bottom:11px}
+.desk-heading #roundSelect {max-width:min(440px,65vw)}
+.stage-screen .screen-brand .screen-round {min-width:0;justify-content:flex-end}
+.stage-screen .screen-brand .screen-genre {min-width:0;overflow-wrap:anywhere}
+@media(max-width:720px){
+  .plan-round-fields {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .plan-round-fields label:first-child {grid-column:1/-1}
+}
+@media(max-width:420px){
+  .plan-round-fields {grid-template-columns:minmax(0,1fr)}
+  .desk-heading .desk-round {flex-wrap:wrap;gap:6px}
+  .desk-heading .round-genre {padding:0}
+  .plan-question-dialog :is(.panel-heading,form) {padding-inline:12px}
+}
+@media(max-width:600px){
+  .plan-draw-controls {grid-template-columns:minmax(0,1fr)}
+  .plan-draw-quota {grid-template-columns:minmax(0,1fr) minmax(68px,.36fr) 40px}
+  .plan-draw-quota output {grid-row:2;grid-column:1/-1;padding-block:0}
+}

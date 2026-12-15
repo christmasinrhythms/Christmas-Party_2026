@@ -1,0 +1,47 @@
+.editor-image-slot {margin-block:0 16px}
+.editor-image-slot .editor-image-preview:not([hidden]) {
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+}
+.editor-image-preview img {max-width:150px;max-height:88px;object-fit:contain;border-radius:6px}
+.youtube-source {display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;margin-top:14px}
+.view-library #app #questionForm .youtube-source label {flex:1 1 230px;margin:0}
+.view-library #app #questionForm .youtube-source button {min-height:44px}
+.view-library #app #questionForm [data-image-slot] label {margin-bottom:8px}
+.reveal-editor {margin-block-start:18px;scroll-margin-block-start:18px}
+.reveal-editor-jump {color:var(--gold);text-underline-offset:.22em}
+.reveal-position {
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:9px 11px;margin-block-start:9px;background:#252e25;border:1px solid var(--line);
+  border-radius:8px;color:var(--ink);font-variant-numeric:tabular-nums;
+}
+.reveal-position button {min-height:44px;border-color:var(--gold);color:var(--gold)}
+.reveal-position .ui-en {color:var(--muted)}
+
+.media-timeline {margin-top:12px}
+.timeline-track {
+  height:49px;position:relative;overflow:hidden;background:#101a15;
+  border:1px solid #526653;border-radius:8px;cursor:ew-resize;touch-action:pan-y;
+}
+.timeline-track canvas {width:100%;height:100%;position:absolute;inset:0;opacity:.75}
+.timeline-selection {position:absolute;top:0;bottom:0;background:#efcf913a;border-inline:3px solid var(--gold)}
+.timeline-playhead {position:absolute;top:0;bottom:0;background:#ffe9b3;width:2px}
+.timeline-ruler {display:flex;justify-content:space-between;padding-top:4px;color:var(--muted);font-variant-numeric:tabular-nums}
+.timeline-handles {display:grid;gap:3px;margin-top:7px}
+.view-library #app #questionForm .timeline-handles label {
+  display:grid;grid-template-columns:minmax(64px,auto) minmax(0,1fr);align-items:center;gap:8px;margin-bottom:0;
+}
+.view-library #app #questionForm .timeline-handles input[type=range] {
+  min-width:0;min-height:32px;margin:0;padding:0;background:none;border:none;accent-color:var(--gold);
+}
+.timeline-toolbar {display:flex;align-items:end;gap:7px;flex-wrap:wrap;margin-top:8px}
+.view-library #app #questionForm .timeline-toolbar label {flex:1 1 85px;max-width:140px;margin:0}
+.view-library #app #questionForm .timeline-toolbar label input {margin-top:4px}
+.media-timeline video {display:block;width:100%;max-height:230px;background:#0d1510;margin-top:12px;border-radius:8px}
+.stage .hint-image,.stage .answer-image {display:block;max-width:100%;object-fit:contain;border-radius:8px}
+.stage .hint-image,.stage .answer-image {margin:6px auto 0;max-height:150px}
+.stage .clue:empty {display:none}
+.stage-screen .stage[data-hint-image] .clue-image {max-height:31vh}
+.stage-screen .stage .hint-image {max-height:19vh;max-width:min(100%,560px)}
+.stage-screen .stage .answer-image {max-height:24vh;width:auto}
+.stage-screen .stage[data-answer-image] .answer-reveal {font-size:clamp(20px,4.5vmin,74px)}
+.stage-screen .stage[data-answer-image][data-has-mv] .answer-reveal {padding-block:clamp(10px,2vh,28px)}
