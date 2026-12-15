@@ -11,8 +11,28 @@ async function decrypt(clientId,name){
  const data=await resp.arrayBuffer();
  return crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12),additionalData:new TextEncoder().encode(name+'.bin')},key,data.slice(12))
 }
+async function original(e,name){
+ const client=await clients.get(e.clientId);
+ if(!client)return new Response(null,{status:403});
+ const pipe=new MessageChannel();
+ const answer=new Promise(ok=>{const t=setTimeout(()=>ok(null),6000);pipe.port1.onmessage=msg=>{clearTimeout(t);ok(msg.data)}});
+ client.postMessage({type:'original-file',name:decodeURIComponent(name)},[pipe.port2]);
+ const file=await answer;pipe.port1.close();
+ if(!file)return new Response(null,{status:404});
+ const headers={'Cache-Control':'no-store','Accept-Ranges':'bytes','Content-Type':file.type||'application/octet-stream'};
+ const range=/^bytes=(\d+)-(\d*)$/.exec(e.request.headers.get('Range')||'');
+ if(!range){headers['Content-Length']=String(file.size);return new Response(file,{headers})}
+ const start=Number(range[1]),end=range[2]?Math.min(file.size-1,Number(range[2])):file.size-1;
+ if(start>end)return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+file.size}});
+ headers['Content-Range']='bytes '+start+'-'+end+'/'+file.size;
+ headers['Content-Length']=String(end-start+1);
+ return new Response(file.slice(start,end+1),{headers,status:206})
+}
 self.onfetch=e=>{
  const name=e.request.url.slice(self.registration.scope.length);
+ if(e.request.url.startsWith(self.registration.scope)&&name.startsWith('preview-assets/')&&name!=='preview-assets/festival-stage.webp'){
+  e.respondWith(original(e,name));return
+ }
  if(!e.request.url.startsWith(self.registration.scope)||!/^media\/[\w.-]+$/.test(name)||name.endsWith('.bin'))return;
  e.respondWith((async()=>{
   const id=e.clientId+':'+name;

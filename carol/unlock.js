@@ -11,14 +11,47 @@
  const show=()=>{document.body.hidden=false;d.showModal();d.querySelector('input').focus()};
  d.addEventListener('cancel',e=>e.preventDefault());
  let key;
+ const params=new URLSearchParams(location.search),useOriginals=params.get('originals')==='1';
+ const bank=useOriginals?'original.bin':'bank.bin';
+ const folder=document.createElement('input');
+ folder.type='file';folder.webkitdirectory=true;folder.multiple=true;folder.hidden=true;
+ let shared=null;
+ if(useOriginals&&params.get('view')==='player'){
+  try{shared=window.opener?.festivalOriginalFiles}catch{}
+ }
+ if(useOriginals&&!shared){
+  const tip=document.createElement('p');tip.textContent='請選擇完整遊戲包內的 site/preview-assets 資料夾。所有檔案只在本機讀取。';
+  tip.style.cssText='max-width:380px;font-size:15px;margin:14px auto';
+  const cancel=document.createElement('a');cancel.textContent='改用網上片段';cancel.href='prototype.html?view=host';cancel.style.color='inherit';
+  d.append(tip,folder,document.createElement('br'),cancel);
+  folder.hidden=false;folder.style.maxWidth='75vw';
+  folder.onchange=()=>{if(sessionStorage.getItem(id))tryPass(sessionStorage.getItem(id))};
+ }
+ function attachFiles(data){
+  if(shared){window.festivalOriginalFiles=shared;return}
+  const wanted=data.assets,files=new Map();
+  for(const file of folder.files){
+   const path=file.webkitRelativePath,idx=path.indexOf('preview-assets/');
+   if(idx<0)continue;
+   const name=path.slice(idx);
+   if(Object.hasOwn(wanted,name)&&file.size===wanted[name])files.set(name,file);
+  }
+  if(files.size!==Object.keys(wanted).length)throw Error('找到 '+files.size+' / '+Object.keys(wanted).length+' 個原檔，請重新選擇完整 preview-assets 資料夾。');
+  window.festivalOriginalFiles=files;
+ }
+ navigator.serviceWorker?.addEventListener('message',e=>{
+  if(e.data?.type==='original-file')e.ports[0]?.postMessage(window.festivalOriginalFiles?.get(e.data.name)||null)
+ });
+ 
  async function load(pass){
   const master=await crypto.subtle.importKey('raw',bytes.encode(pass),'PBKDF2',false,['deriveKey']);
   const wrappingKey=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:bytes.encode('gingerbread-20261215-show'),iterations:310000},master,{name:'AES-GCM',length:256},false,['decrypt']);
-  const response=await fetch('bank.bin?v=2',{cache:'no-store'});if(!response.ok)throw Error('題庫未能載入，請檢查網絡。');
+  const response=await fetch(bank+'?v=2',{cache:'no-store'});if(!response.ok)throw Error('題庫未能載入，請檢查網絡。');
   const raw=await response.arrayBuffer();
-  const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12),additionalData:bytes.encode('bank.bin')},wrappingKey,raw.slice(12));
+  const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12),additionalData:bytes.encode(bank)},wrappingKey,raw.slice(12));
   key=await crypto.subtle.importKey('raw',data.slice(0,32),'AES-GCM',false,['decrypt']);
   window.SONG_FESTIVAL_CURRENT=JSON.parse(new TextDecoder().decode(data.slice(32)));
+  if(useOriginals)attachFiles(window.SONG_FESTIVAL_CURRENT);
   if(!sw)throw Error('請用 Chrome 或 Edge 開啟。');
   sw.addEventListener('message',e=>{if(e.data==='festival-key')e.ports[0]?.postMessage(key)});
   await sw.register('./stage-worker.js',{scope:'./'});
@@ -30,9 +63,14 @@
  }
  async function tryPass(pass){
   msg('載入中…');d.querySelector('button').disabled=true;
-  try{await load(pass.trim())}catch(e){sessionStorage.removeItem(id);if(!d.open)show();msg(e.name==='OperationError'?'密碼不符，請再試。':e.message);d.querySelector('button').disabled=false}
+  try{await load(pass.trim())}catch(e){if(e.name==='OperationError'){sessionStorage.removeItem(id);d.querySelector('form').hidden=false;}if(!d.open)show();msg(e.name==='OperationError'?'密碼不符，請再試。':e.message);d.querySelector('button').disabled=false}
  }
  d.querySelector('form').onsubmit=e=>{e.preventDefault();tryPass(d.querySelector('input').value)};
  sessionStorage.removeItem('show-20261215');
- const saved=sessionStorage.getItem(id);if(saved)await tryPass(saved);else show();
+ const saved=sessionStorage.getItem(id);
+ if(saved&&useOriginals&&!shared){
+  d.querySelector('form').hidden=true;
+  d.querySelector('input').value='';
+  d.append(d.querySelector('[role=status]'));show();
+ }else if(saved)await tryPass(saved);else show();
 })();

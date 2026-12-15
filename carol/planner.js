@@ -693,7 +693,7 @@ window.createFestivalPlanner = function ({questions, drawFields, fieldValues, op
 function festivalOrderStore(mode, work) {
   return new Promise((resolve,reject)=>{
     const demo=new URLSearchParams(location.search).has('review');
-    const open=indexedDB.open(demo?'song-festival-review':'song-festival',1);
+    const open=indexedDB.open(demo?'song-festival-review':window.festivalOriginalFiles?'festival-original-files-v1':'song-festival',1);
     open.onupgradeneeded=()=>open.result.createObjectStore('running-order');
     open.onerror=()=>reject(open.error);
     open.onsuccess=()=>{

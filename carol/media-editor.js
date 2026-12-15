@@ -312,6 +312,7 @@ window.bindFestivalMediaEditor=function(form,item,announce) {
 
   const errors={
     url:['請輸入有效的 YouTube 影片或片段連結。','Enter a valid YouTube video or clip URL.'],
+    helper:['請先啟動本機 preview-server.py，或直接選擇影片檔案。','Start the local helper or choose a video file.'],
     tools:['本機伺服器需要 yt-dlp 和 FFmpeg 才可下載。','Install yt-dlp and FFmpeg on the local server.'],
     busy:['已有下載正在處理，請稍後重試。','A download is in progress. Try again shortly.'],
     timeout:['影片下載逾時，請重試或上載影片。','Download timed out. Try again or upload a video.'],
@@ -319,7 +320,9 @@ window.bindFestivalMediaEditor=function(form,item,announce) {
     download:['未能下載這段影片。請試另一個連結，或上載影片。','Could not download this video. Try another link or upload a file.']
   };
 
-  download.disabled=true;download.textContent="請選擇本機影片 · Choose file";download.onclick=async()=>{
+  const hosted=location.protocol==='https:';
+  if(hosted)download.textContent='本機下載 · Local import';
+  download.onclick=async()=>{
     const url=youtube.value.trim();
     if(!url){
       sayStatus(mediaInputs.reveal.status,...errors.url);
@@ -333,11 +336,16 @@ window.bindFestivalMediaEditor=function(form,item,announce) {
     mediaInputs.reveal.file.disabled=true;
     sayStatus(mediaInputs.reveal.status,'正在下載 YouTube 影片…','Downloading YouTube video…');
     try{
-      throw Error('此版本請選擇本機影片檔案 · Choose a local video file');
-      const response=await fetch('/api/youtube-video',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});
-      const data=await response.json().catch(()=>({error:'download'}));
-      if(!form.isConnected) return;
-      if(!response.ok||!data.url) throw Error(data.error||'download');
+      let data;
+      if(hosted){
+        data=await importWithHelper(url);
+        data.url=await loadData(data.file);
+      }else{
+        const response=await fetch('/api/youtube-video',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});
+        data=await response.json().catch(()=>({error:'download'}));
+        if(!response.ok||!data.url)throw Error(data.error||'download');
+      }
+      if(!form.isConnected)return;
       mediaInputs.reveal.file.value='';
       const start=asSeconds($('#onlineRevealStart').value);
       setMedia('reveal',{data:data.url,name:data.title,source:data.source},start,null,mediaInputs.reveal.defaultLength);
@@ -375,3 +383,22 @@ window.bindFestivalMediaEditor=function(form,item,announce) {
   };
 };
 })();
+
+function importWithHelper(url){
+ return new Promise((resolve,reject)=>{
+  const origin='http://127.0.0.1:8791',nonce=crypto.randomUUID();
+  const win=window.open(origin+'/festival-import.html#'+nonce,'_blank','width=620,height=420');
+  if(!win)return reject(Error('helper'));
+  let ready=false;
+  const finish=(data,error)=>{clearInterval(timer);clearTimeout(limit);window.removeEventListener('message',receive);if(error)reject(Error(error));else resolve(data)};
+  const timer=setInterval(()=>{if(win.closed)finish(null,'helper')},700);
+  const limit=setTimeout(()=>finish(null,'helper'),12000);
+  function receive(e){
+   if(e.origin!==origin||e.source!==win||e.data?.nonce!==nonce)return;
+   if(e.data.ready&&!ready){ready=true;clearTimeout(limit);win.postMessage({nonce,url},origin);return}
+   if(e.data.error)return finish(null,e.data.error);
+   if(e.data.file instanceof Blob&&e.data.file.size<=104857600)finish(e.data)
+  }
+  window.addEventListener('message',receive);
+ });
+}

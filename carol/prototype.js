@@ -5,7 +5,7 @@ const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=
 const bi=window.festivalLabel=(zh,en)=>`<span class="ui-label"><span class="ui-zh">${esc(zh)}</span> <span class="ui-en" lang="en">${esc(en)}</span></span>`;
 const plain=window.festivalText=(zh,en)=>zh+' · '+en;
 const questionCount=count=>bi(count+' 題',count===1?'1 question':count+' questions');
-const params=new URLSearchParams(location.search);let view=params.get('view')||'library',variant=params.get('variant')||'A',editing=null,mediaEditor=null,deadline=null,toastTimer,playerConnection=false;
+const params=new URLSearchParams(location.search);let view=params.get('view')||'host',variant=params.get('variant')||'A',editing=null,mediaEditor=null,deadline=null,toastTimer,playerConnection=false;
 const labels={A:'A · 主持工作桌',B:'B · 導覽側欄',C:'C · 專注單欄'};if(!labels[variant])variant='A';if(!['host','library','plan','player'].includes(view))view='library';
 const rules=window.festivalRules;
 const currentBank=window.SONG_FESTIVAL_CURRENT;

@@ -1,0 +1,28 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>聖誕估歌祭 · 匯入 MV</title>
+<style>body{max-width:560px;margin:40px auto;padding:1em;font:18px/1.6 system-ui;color:#32251c;background:#fff9ec}p{overflow-wrap:anywhere}button{background:#175545;color:#fff;border:0;border-radius:10px;padding:12px 20px;font:inherit}</style>
+<h2>匯入 MV · Import video</h2><p id="status">請從網上題庫開啟此視窗。</p><button hidden>確認匯入 · Import</button>
+<script>
+const originURL='https://christmasinrhythms.github.io',nonce=location.hash.slice(1),btn=document.querySelector('button'),info=document.getElementById('status');
+if(location.origin==='http://127.0.0.1:8791'&&opener&&nonce){
+ const send=data=>opener.postMessage({...data,nonce},originURL);
+ window.addEventListener('message',e=>{
+  if(e.source!==opener||e.origin!==originURL||e.data?.nonce!==nonce||typeof e.data.url!=='string'||btn.disabled)return;
+  const url=e.data.url;
+  info.textContent='從此連結匯入至網上題庫？影片會保留在本機瀏覽器。 '+url;
+  btn.hidden=false;
+  btn.onclick=async()=>{
+   btn.disabled=true;info.textContent='匯入中…';
+   try{
+    const result=await fetch('/api/youtube-video',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});
+    const data=await result.json();if(!result.ok||!data.url){send({error:data.error||'download'});throw Error()}
+    const path=new URL(data.url,location.href);
+    if(path.origin!==location.origin||!path.pathname.startsWith('/preview-assets/youtube/'))throw Error();
+    const response=await fetch(path);if(!response.ok)throw Error();
+    send({title:data.title,source:data.source,file:await response.blob()});
+    info.textContent='已匯入。';window.close()
+   }catch{info.textContent='未能匯入，請關閉視窗並選用本機影片。';send({error:'download'})}
+  };
+ });
+ send({ready:true})
+}
+</script></html>
