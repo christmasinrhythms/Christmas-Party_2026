@@ -1,6 +1,6 @@
 /* Game defaults shared by the host and the running-order editor. */
 (() => {
-  const ROUND_SECONDS = 180;
+  const ROUND_SECONDS = 300;
   const QUESTION_SECONDS = 20;
   const HINT_AT = 10;
   const MUSIC_SHARE = .7;
