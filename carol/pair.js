@@ -1,5 +1,5 @@
 (()=>{
-const actions=['next','back','hint','answer','replay','pause','home','start','prev','reveal-and-play','reveal-toggle','cue-skip','stop-replay','next-round'];
+const actions=['next','back','hint','answer','replay','pause','home','start','prev','reveal-and-play','reveal-toggle','cue-skip','stop-replay','next-round','correct','wrong'];
 let current='',connection;
 window.showStatus=v=>{current=v;if(connection?.open)connection.send({status:v})};
 async function qr(box,link){
@@ -69,6 +69,7 @@ window.installRemote=(node,command,mode='stage')=>{
 if(document.getElementById('remote')){
  const [id,key,mode]=location.hash.slice(1).split('/'),message=document.getElementById('state');
  const actions=mode==='stage'?[['next','下一步 →'],['back','← 上一步'],['replay','重播'],['pause','暫停／繼續'],['hint','提示'],['answer','開估']]:[['start','開始／繼續'],['pause','暫停'],['prev','上一題'],['next','下一題'],['replay','重播'],['cue-skip','停止出題音訊'],['hint','提示'],['reveal-and-play','開估＋MV'],['reveal-toggle','播放／暫停 MV'],['next-round','下一回合']];
+ actions.push(['correct','👏 答對'],['wrong','✕ 答錯']);
  const pad=document.getElementById('pad');const fail=()=>{message.textContent='連線中斷，請重新整理或再次配對。';pad.replaceChildren()};
  if(id==='lan'&&key){
   const send=async a=>{const res=await fetch('/cmd',{method:'POST',headers:{'X-Pair':key,'X-Action':a}});if(!res.ok)throw Error()};

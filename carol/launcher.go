@@ -174,7 +174,7 @@ func (c *control) local(w http.ResponseWriter, r *http.Request, root string) {
 			case "ping":
 				out.WriteHeader(204)
 				return
-			case "next", "back", "replay", "hint", "answer", "pause", "start", "prev", "reveal-and-play", "reveal-toggle", "cue-skip", "next-round":
+			case "next", "back", "replay", "hint", "answer", "pause", "start", "prev", "reveal-and-play", "reveal-toggle", "cue-skip", "next-round", "correct", "wrong":
 			default:
 				out.WriteHeader(400)
 				return

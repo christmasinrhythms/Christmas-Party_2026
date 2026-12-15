@@ -8,6 +8,23 @@ const questionCount=count=>bi(count+' 題',count===1?'1 question':count+' questi
 const params=new URLSearchParams(location.search);let view=params.get('view')||'host',variant=params.get('variant')||'A',editing=null,mediaEditor=null,deadline=null,toastTimer,playerConnection=false;
 const labels={A:'A · 主持工作桌',B:'B · 導覽側欄',C:'C · 專注單欄'};if(!labels[variant])variant='A';if(!['host','library','plan','player'].includes(view))view='library';
 const rules=window.festivalRules;
+const sounds={correct:new Audio('correct.wav'),wrong:new Audio('wrong.wav')};
+function effect(key){
+  for(const f of Object.values(sounds)) f.pause();
+  const f=sounds[key];f.currentTime=0;f.volume=key==='correct'?.9:.42;
+  f.play().catch(()=>toast('請按聲效鍵重試'));
+}
+let introToken=0;
+async function launchRound(){
+  const run=roundRun(), token=++introToken;
+  session.phase='intro';
+  for(const part of ['Round '+(planner.rounds().findIndex(x=>x.id===session.roundId)+1),3,2,1]){
+    session.count=part;render();emit();
+    await new Promise(resolve=>setTimeout(resolve,1000));
+    if(token!==introToken||session.phase!=='intro'||roundRun()!==run)return;
+  }
+  run.started=true;session.phase='ready';return startQuestion();
+}
 const currentBank=window.SONG_FESTIVAL_CURRENT;
 const MIN_MUSIC_CLIP_SECONDS=30;
 const isMusicQuestion=item=>item?.format==='Music';
@@ -157,7 +174,7 @@ function revealCredits(item){
 }
 function publicState(){
   const item=q();
-  const started=!['ready','round-ended','finished'].includes(session.phase);
+  const started=!['intro','ready','round-ended','finished'].includes(session.phase);
   const revealed=session.phase==='revealed';
   const round=currentRound();
   return {
@@ -165,7 +182,7 @@ function publicState(){
     genre:round?.genre||'',
 
     index:Math.max(0,indices().indexOf(session.index)),total:indices().length,
-    phase:session.phase,remaining:Math.ceil(session.remaining),duration:session.duration,
+    phase:session.phase,count:session.count,remaining:Math.ceil(session.remaining),duration:session.duration,
     isDecider:session.decider===session.index, hintsAvailable:!!(item?.hint||item?.hintImage), hintDue:session.hintDue,
     roundRemaining:Math.ceil(roundRemaining()),
     prompt:started?item?.prompt||'':'',category:item?.category||'未分類',
@@ -175,7 +192,7 @@ function publicState(){
     hintImage:started&&session.showHint&&!revealed?item?.hintImage||'':'',
     ...(revealed?revealCredits(item):{answer:'',artist:''}),answerImage:revealed?item?.answerImage||'':'',
     reveal:revealed?revealTransport:null,
-    locked:session.locked,scoresPublic:session.scoresPublic&&!['cue','playing','paused','ended'].includes(session.phase),
+    locked:session.locked,scoresPublic:session.scoresPublic&&['round-ended','finished'].includes(session.phase),
     teams:session.scoresPublic?playingTeams().map(t=>({...t})):[],status:'same-browser-preview'
   };
 }
@@ -205,7 +222,7 @@ channel?.addEventListener('message',({data})=>{
 });
 function toast(s){clearTimeout(toastTimer);const el=$('#toast');el.classList.remove('show');const inline=$('#planFeedback');if(inline){inline.textContent=s;toastTimer=setTimeout(()=>inline.textContent='',4500);return}el.textContent=s;el.classList.add('show');toastTimer=setTimeout(()=>el.classList.remove('show'),3200)}
 function url(v){const u=new URL(location.href);u.searchParams.set('view',v);u.searchParams.set('variant',variant);return u}
-function navigate(v){if(view==='plan'&&v!=='plan')planner.cancelDraw();if(view!==v)window.scrollTo(0,0);if(view==='library'&&v!=='library')stopAudio();if(v==='library'||v==='plan'){pauseQuestion();stopRound();revealVideo.pause();}if(view!=='player')emit();view=v;history.replaceState({},'',url(v));if(v==='player'){snapshot=null;channel?.postMessage({type:'request'})}render()}
+function navigate(v){if(session.phase==='intro'&&v!=='host')resetQuestion();if(view==='plan'&&v!=='plan')planner.cancelDraw();if(view!==v)window.scrollTo(0,0);if(view==='library'&&v!=='library')stopAudio();if(v==='library'||v==='plan'){pauseQuestion();stopRound();revealVideo.pause();}if(view!=='player')emit();view=v;history.replaceState({},'',url(v));if(v==='player'){snapshot=null;channel?.postMessage({type:'request'})}render()}
 function intro(title,caption,description,actions='') {
   return `<section class="intro"><div><h1>${bi(title,caption)}</h1><p class="subtle ui-copy">${description}</p></div><div class="actions">${actions}</div></section>`;
 }
@@ -479,6 +496,8 @@ function questionMarkup(state){
 }
 function stage(state,player=false) {
   const {phase}=state;
+  if(phase==='intro')return `<section class="round-card" data-phase="intro" role="status"><strong>${esc(state.count)}</strong></section>`;
+  if(player&&state.scoresPublic)return `<section class="results-board">${[...state.teams].sort((a,b)=>b.score-a.score).map(t=>`<div><span>${esc(t.name)}</span><b>${t.score}</b></div>`).join('')}</section>`;
   if(phase==='finished'||phase==='round-ended'){
     const heading=phase==='finished'?bi('遊戲完結','Game complete'):bi('本回合完結','Round complete');
     return `<section class="stage" data-phase="${phase}"><div class="question-display"><h2>${heading}</h2></div></section>`;
@@ -500,7 +519,7 @@ function stage(state,player=false) {
   const hint=state.hint||state.hintImage?`<div class="stage-hint preview-note" role="status">
       <div class="hint-body">
         <div class="hint-label">${bi('提示','Hint')}</div>
-        ${state.hint?`<div class="hint-copy">${esc(state.hint)}</div>`:''}
+        ${state.hint?`<div class="hint-copy">${esc(state.hint).replace("Kiri T 翻唱（原唱：彭羚），4 個字","Kiri T 翻唱<br>（原唱：彭羚）<br>4 個字")}</div>`:''}
       </div>
       ${state.hintImage?`<img class="hint-image" src="${esc(state.hintImage)}" alt="提示圖片 · Hint image">`:''}
     </div>`:'';
@@ -517,7 +536,7 @@ function stage(state,player=false) {
     ${hint}
     ${phase==='revealed'?`
       ${showVideo?remoteVideo?`<iframe id="stageRevealFrame" src="${esc(state.reveal.src)}" allow="autoplay; encrypted-media; fullscreen" referrerpolicy="strict-origin-when-cross-origin" title="開估 MV · Reveal MV"></iframe>`:'<video id="stageRevealVideo" muted playsinline aria-label="開估 MV · Reveal MV"></video>':''}
-      <div class="answer-reveal"><small>${bi('答案','Answer')}</small><span class="answer-copy">${esc(state.answer)}</span>${state.artist?`<span class="answer-artist muted">${esc(state.artist)}</span>`:''}
+      <div class="answer-reveal"><small>${bi('答案','Answer')}</small><span class="answer-copy">${esc(state.answer)}</span>${state.artist?`<span class="answer-artist muted">${esc(state.artist).replace("翻唱（原唱：","翻唱<br>（原唱：")}</span>`:''}
       ${state.answerImage?`<img class="answer-image" src="${esc(state.answerImage)}" alt="答案圖片 · Answer image">`:''}
       </div>`:''}
     ${player?'</div>':''}
@@ -545,7 +564,7 @@ function scores(){
     <div class="score-options">
     <label class="score-step">${bi('每次調整分數','Points per click')}<input id="delta" type="number" min="1" max="1000" value="${session.delta}"></label>
     <button data-action="undo">↶ ${bi('撤銷調分','Undo score')}</button>
-    <label class="public-scores"><input id="publicScores" type="checkbox" ${session.scoresPublic?'checked':''}>${bi('公開分數','Show scores')}</label>
+
     <button data-action="team-edit">${bi('編輯隊伍','Edit teams')}</button></div></section>`;
 }
 function host() {
@@ -590,16 +609,17 @@ function host() {
     </div>`;
 }
 function hostDock() {
+  if(session.phase==='intro')return '<div class="host-dock" data-phase="intro"><button data-action="reset-question">取消倒數 · Cancel</button></div>';
   const list = indices();
   const pos = list.indexOf(session.index);
   const inProgress=['playing','cue'].includes(session.phase);
   const canStart = pos >= 0 && !['playing','cue','revealed','ended'].includes(session.phase);
-  const main = inProgress?bi('暫停','Pause'):
+  const main = !roundRun().started?bi('開始回合','Start round'):inProgress?bi('暫停','Pause'):
     ['paused','cue-paused'].includes(session.phase)?bi('繼續出題','Resume'):
     hasLiveClue(q())?bi('播放題目','Play clue'):bi('開始作答','Start answering');
   const canReveal=!['ready','revealed'].includes(session.phase)&&pos>=0;
   const cueActive=['cue','cue-paused'].includes(session.phase);
-  const canReplay=pos>=0&&Boolean(q()?.audio);
+  const canReplay=pos>=0&&Boolean(q()?.audio)&&(roundRun().started||hasLiveClue(q()));
   const replayLabel=q()?.cluePlayback==='optional'?bi('重播原聲','Replay recording'):bi('重播出題片段','Replay clue');
   return `<div class="host-dock" data-phase="${esc(session.phase)}" role="group" aria-label="主持控制 · Host controls">
     <div class="dock-nav" aria-label="換題 · Question navigation">
@@ -614,6 +634,10 @@ function hostDock() {
       <button data-action="replay" ${canReplay?'':'disabled'}>${replayLabel} <kbd>R</kbd></button>
       ${q()?.hint||q()?.hintImage?`<button class="${session.hintDue&&!session.showHint?'hint-ready':''}" data-action="hint" aria-pressed="${session.showHint}" ${canShowHint()?'':'disabled'}>${session.showHint?bi('隱藏提示','Hide hint'):bi('顯示提示','Show hint')} <kbd>H</kbd></button>`:''}
     </div>
+    <div class="dock-effects">
+      <button data-action="correct" title="只播放掌聲 · Applause">👏 答對 <kbd>C</kbd></button>
+      <button data-action="wrong" title="答錯聲效 · Buzzer">✕ 答錯 <kbd>X</kbd></button>
+    </div>
     <div class="dock-reveal">
       <button class="pink" data-action="reveal-and-play" ${canReveal?'':'disabled'}>${q()?.revealVideo||revealWatchUrl(q())?bi('開估＋MV','Reveal + MV'):bi('開估','Reveal')} <kbd>A</kbd></button>
       ${q()?.revealVideo ? `<button data-action="reveal-toggle" ${session.phase!=='revealed'?'disabled':''}>${mvToggleLabel(!revealVideo.paused)} <kbd>M</kbd></button>` : ''}
@@ -627,7 +651,7 @@ function player(){
       ${state.roundTitle?esc(state.roundTitle):''}
     </span></div>
     ${stage(state,true)}
-    ${state.scoresPublic?`<div class="screen-scores">${state.teams.map(team=>`<div><span>${esc(team.name)}</span><strong>${team.score}</strong></div>`).join('')}</div>`:''}
+
     <div class="screen-controls">${state.phase==='revealed'&&state.reveal?.kind==='youtube'?
       `<a href="${esc(state.reveal.watch)}" target="_blank" rel="noopener noreferrer">↗ ${bi('另開影片','Open video')}</a>`:''}<button data-action="host">${bi('主持預覽','Host preview')}</button><button data-action="fullscreen">⛶ ${bi('全螢幕','Full screen')}</button></div>
   </div>`;
@@ -649,11 +673,12 @@ function roundControls() {
     </div>`:''}
     ${active&&!finished&&!ended?`<div class="round-timer">
       <span>${bi('回合倒數','Round time')}</span><strong id="roundClock">${formatClock(remaining)}</strong>
-      <button data-action="round-pause" ${remaining===0?'disabled':''}>${roundRun().deadline!==null?bi('暫停回合','Pause round'):bi('開始回合','Start round')}</button>
+      <button data-action="round-pause" ${remaining===0||session.phase==='intro'?'disabled':''}>${roundRun().deadline!==null?bi('暫停回合','Pause round'):bi('開始回合','Start round')}</button>
       ${canDecide()?`<button class="primary" data-action="decider">${bi('加一題定勝負','Sudden death')}</button>`:''}
       ${remaining===0?`<span class="round-done">${bi('可繼續出題','Keep playing')}</span>`:''}
     </div>`:''}
-    <button class="open-stage" data-action="open-player">↗ ${bi('開啟大螢幕','Open stage')}</button>
+    ${finished||ended?`<button class="primary" data-action="scoreboard" ${playingTeams().length?'':'disabled'}>${session.scoresPublic?bi('收起分數','Hide scores'):bi('確認並展示分數','Confirm scores')}</button>`:''}
+    <button class="open-stage"  data-action="open-player">↗ ${bi('開啟大螢幕','Open stage')}</button>
     ${active&&!finished&&!ended?`<button class="finish-game" data-action="finish-round">${bi('完結本回合','End round')}</button>`:''}
     ${ended?`<div class="round-transition">
       <button data-action="reopen-round">${bi('返回本回合','Return to round')}</button>
@@ -688,6 +713,16 @@ function render() {
   mediaEditor=null;
   $('#app').innerHTML=view==='library'?library():view==='plan'?planner.markup():view==='host'?host():player();
   if(view==='player'){
+    const hintBox=$('.stage-hint .hint-body');
+    if(hintBox){
+      let size=parseFloat(getComputedStyle(hintBox).fontSize);
+      while(size>18&&hintBox.scrollHeight>hintBox.clientHeight+1)hintBox.style.fontSize=--size+'px';
+    }
+    const box=$('.answer-reveal');
+    if(box){
+      let px=parseFloat(getComputedStyle(box).fontSize);
+      while(px>18 && (box.scrollHeight>window.innerHeight*.665||box.scrollWidth>box.clientWidth+1))box.style.fontSize=--px+'px';
+    }
     const frame=$('#stageRevealFrame');
     if(frame&&previousFrame?.getAttribute('src')===frame.getAttribute('src')) frame.replaceWith(previousFrame);
     if(!frame) syncStageVideo(active().reveal,previousVideo);
@@ -1076,7 +1111,8 @@ revealVideo.addEventListener('timeupdate',()=>{
   revealVideo.currentTime=end;
 });
 function freezeClock(){if(deadline!==null)session.remaining=Math.max(0,(deadline-Date.now())/1000);deadline=null}
-function resetQuestion(phase='ready'){
+function resetQuestion(phase='ready',direct=false){
+  ++introToken;session.scoresPublic=false;
   stopAudio();
   deadline=null;
   session.remaining=rules.QUESTION_SECONDS;
@@ -1084,6 +1120,7 @@ function resetQuestion(phase='ready'){
   session.showHint=false;
   session.hintDue=false;
   session.locked=phase==='round-ended';
+  if(direct)return startQuestion();
   render();emit();
 }
 function startAnswerClock(){
@@ -1099,6 +1136,7 @@ function finishClue(){
 async function startQuestion(){
   if(!indices().includes(session.index)||
     !['ready','paused','cue-paused'].includes(session.phase)) return;
+  if(!roundRun().started)return launchRound();
   beginRound();
   if(session.phase==='paused'||!hasLiveClue(q())) return startAnswerClock();
   return playQuestionCue(session.phase!=='cue-paused');
@@ -1115,6 +1153,7 @@ async function playQuestionCue(reset=true){
 }
 async function replayQuestion(){
   if(!q()?.audio) return;
+  if(['intro','finished','round-ended'].includes(session.phase)||session.phase==='ready'&&!roundRun().started&&!hasLiveClue(q()))return;
   if(session.phase==='ready'&&hasLiveClue(q())){
     return startQuestion();
   }
@@ -1144,7 +1183,7 @@ function expireQuestion(){
   render();emit();
 }
 function finishGame(){
-  session.phase='finished';
+  session.scoresPublic=false;session.phase='finished';
   session.locked=true;
   deadline=null;
   stopRound();
@@ -1171,19 +1210,20 @@ function markAdvance(index){
 }
 function changeQuestion(index){
   if(!indices().includes(index)||index===session.index) return;
+  const direct=session.phase==='revealed'&&indices().indexOf(index)===indices().indexOf(session.index)+1;
   session.index=index;
-  resetQuestion();
+  resetQuestion('ready',direct);
 }
 
 async function exportPack(items=questions,name='聖誕估歌祭-題庫與開估MV.json',round) {
   const fullFolder='preview-assets/full-reveal-video/';
-  const hasFullVideos=items.some(item=>item.revealVideo?.startsWith(fullFolder));
+  const hasFullVideos=items.some(item=>item.revealVideo?.startsWith(fullFolder)||item.revealVideo?.startsWith('preview-assets/final-dec15/'));
   const out=await Promise.all(items.map(async item=>{
     const copy={...item};
     delete copy.revealAudio;
     for(const key of ['audio','revealVideo','image','hintImage','answerImage']){
       const path=copy[key];
-      if(!path||path.startsWith('data:')||(key==='revealVideo'&&path.startsWith(fullFolder))) continue;
+      if(!path||path.startsWith('data:')||(key==='revealVideo'&&(path.startsWith(fullFolder)||path.startsWith('preview-assets/final-dec15/')))) continue;
       const response=await fetch(path);
       if(!response.ok) throw Error(plain('媒體未能載入','Could not load media')+' · '+key);
       const blob=await response.blob();
@@ -1235,6 +1275,7 @@ document.addEventListener('click',async e=>{
   if(promote!==undefined) return markAdvance(Number(promote));
   if(select!==undefined) return changeQuestion(Number(select));
   if(score!==undefined){
+    if(Number(sign)>0&&!['finished','round-ended'].includes(session.phase))effect('correct');
     const i=Number(score);
     const delta=session.delta*Number(sign);
     if(isFinal()) session.finalScores[i]=(session.finalScores[i]||0)+delta;
@@ -1243,6 +1284,11 @@ document.addEventListener('click',async e=>{
     render();emit();return;
   }
   switch(action){
+    case'correct':case'wrong':effect(action);break;
+    case'scoreboard':
+      if(!['finished','round-ended'].includes(session.phase)||!playingTeams().length)break;
+      if(!session.scoresPublic&&!confirm('已核對本輪分數，確認在大螢幕展示？'))break;
+      session.scoresPublic=!session.scoresPublic;render();emit();break;
     case'library':case'plan':case'host':case'player':navigate(action);break;
     case'open-player':emit();window.open(url('player'),'_blank');break;
     case'fullscreen':document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>toast(plain('請在獨立瀏覽器進入全螢幕','Open in a standalone browser to use full screen.')));break;
@@ -1250,6 +1296,7 @@ document.addEventListener('click',async e=>{
     case'export':try{await exportPack();}catch(err){toast(err.message);}break;
     case'cancel-edit':editing=null;render();break;
     case'round-pause':
+      if(!roundRun().started)return startQuestion();
       if(roundRun().deadline===null) beginRound(); else {pauseQuestion();stopRound();}
       render();emit();break;
     case'finish-round':finishRound();break;
@@ -1313,11 +1360,12 @@ document.addEventListener('change',e=>{
     return;
   }
   if(e.target.id==='delta') session.delta=Math.min(1000,Math.max(1,+e.target.value||1));
-  if(e.target.id==='publicScores'){session.scoresPublic=e.target.checked;emit();}
+  
 });
 document.addEventListener('keydown',e=>{
   if(view!=='host'||e.repeat||['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)||e.target.isContentEditable||e.ctrlKey||e.metaKey||e.altKey) return;
   const key=e.key.toLowerCase();
+  if(key==='x'||key==='c'){e.preventDefault();effect(key==='x'?'wrong':'correct');return;}
   let action={n:'next',arrowright:'next',p:'prev',arrowleft:'prev',a:'reveal-and-play',m:'reveal-toggle',h:'hint',r:'replay',
     s:['cue','cue-paused'].includes(session.phase)?'cue-skip':'stop-replay'}[key];
   if(e.code==='Space'&&!e.target.closest('button,a,summary')) action=['playing','cue'].includes(session.phase)?'pause':'start';

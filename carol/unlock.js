@@ -46,7 +46,7 @@
  async function load(pass){
   const master=await crypto.subtle.importKey('raw',bytes.encode(pass),'PBKDF2',false,['deriveKey']);
   const wrappingKey=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:bytes.encode('gingerbread-20261215-show'),iterations:310000},master,{name:'AES-GCM',length:256},false,['decrypt']);
-  const response=await fetch(bank+'?v=2',{cache:'no-store'});if(!response.ok)throw Error('題庫未能載入，請檢查網絡。');
+  const response=await fetch(bank+'?v=final41',{cache:'no-store'});if(!response.ok)throw Error('題庫未能載入，請檢查網絡。');
   const raw=await response.arrayBuffer();
   const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12),additionalData:bytes.encode(bank)},wrappingKey,raw.slice(12));
   key=await crypto.subtle.importKey('raw',data.slice(0,32),'AES-GCM',false,['decrypt']);
