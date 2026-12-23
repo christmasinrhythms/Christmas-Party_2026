@@ -7,6 +7,8 @@ const plain=window.festivalText=(zh,en)=>zh+' · '+en;
 const questionCount=count=>bi(count+' 題',count===1?'1 question':count+' questions');
 const params=new URLSearchParams(location.search);let view=params.get('view')||'host',variant=params.get('variant')||'A',editing=null,mediaEditor=null,deadline=null,toastTimer,playerConnection=false;
 const labels={A:'A · 主持工作桌',B:'B · 導覽側欄',C:'C · 專注單欄'};if(!labels[variant])variant='A';if(!['host','library','plan','player'].includes(view))view='library';
+const live=typeof window.createLiveDesk==='function';
+if(live) view=params.get('view')==='player'?'player':'host';
 const rules=window.festivalRules;
 const sounds={correct:new Audio('correct.wav?v=hall2'),wrong:new Audio('wrong.wav?v=hall2')};
 function effect(key){
@@ -61,7 +63,7 @@ document.body.append(revealVideo);
 let revealTransport=null;
 let revealCompleted=false;
 let clueSegment=null;
-const channelName=['song-festival-mv',currentBank?.revision,params.has('review')?'review':''].filter(Boolean).join(':');
+const channelName=[live?'song-festival-live':'song-festival-mv',currentBank?.revision,params.has('review')?'review':''].filter(Boolean).join(':');
 const channel='BroadcastChannel'in window?new BroadcastChannel(channelName):null;
 const planner = createFestivalPlanner({
   questions:()=>questions,
@@ -148,6 +150,7 @@ function enterRound(id){
   resetQuestion(run.closed?'round-ended':'ready');
 }
 function playingTeams(){
+  if(live) return desk.teams();
   const round=currentRound();
   if(!round) return [];
   return session.teams.map((team,index)=>({...team,i:index,score:isFinal()?(session.finalScores[index]||0):team.score}))
@@ -711,7 +714,7 @@ function render() {
   const previousQuestion=previousQueue?.querySelector('[aria-current="step"]')?.dataset.questionId;
   mediaEditor?.pause();
   mediaEditor=null;
-  $('#app').innerHTML=view==='library'?library():view==='plan'?planner.markup():view==='host'?host():player();
+  $('#app').innerHTML=view==='library'?library():view==='plan'?planner.markup():view==='host'?(live?desk.markup():host()):player();
   if(view==='player'){
     const hintBox=$('.stage-hint .hint-body');
     if(hintBox){
@@ -733,6 +736,7 @@ function render() {
     return exportPack(items,'聖誕估歌祭-'+filename+'-出題次序.json',round);
   });
   if(view==='host'){
+    if(live) desk.afterRender();
     const teamList=$('.team-list');
     if(teamList) teamList.scrollTop=scoresTop;
     const queue=$('.desk-queue-list');
@@ -1027,7 +1031,7 @@ async function playReveal() {
   }
   updateRevealTransport();
   try {await revealVideo.play();}
-  catch (error) {if(error.name!=='AbortError') toast(plain('MV 未能播放，請按「播開估 MV」重試。','Video could not play. Try Play MV.'));}
+  catch (error) {if(error.name!=='AbortError') toast(plain('MV 未能播放，請用播放鍵重試。','Video could not play. Try Play MV.'));}
 }
 function preloadReveal() {
   const src=q()?.revealVideo;
@@ -1210,7 +1214,8 @@ function markAdvance(index){
 }
 function changeQuestion(index){
   if(!indices().includes(index)||index===session.index) return;
-  const direct=session.phase==='revealed'&&indices().indexOf(index)===indices().indexOf(session.index)+1;
+  const direct=live?roundRun().started&&!roundRun().closed:
+    session.phase==='revealed'&&indices().indexOf(index)===indices().indexOf(session.index)+1;
   session.index=index;
   resetQuestion('ready',direct);
 }
@@ -1287,10 +1292,10 @@ document.addEventListener('click',async e=>{
     case'correct':case'wrong':effect(action);break;
     case'scoreboard':
       if(!['finished','round-ended'].includes(session.phase)||!playingTeams().length)break;
-      if(!session.scoresPublic&&!confirm('已核對本輪分數，確認在大螢幕展示？'))break;
+      if(!live&&!session.scoresPublic&&!confirm('已核對本輪分數，確認在大螢幕展示？'))break;
       session.scoresPublic=!session.scoresPublic;render();emit();break;
     case'library':case'plan':case'host':case'player':navigate(action);break;
-    case'open-player':emit();window.open(url('player'),'_blank');break;
+    case'open-player':if(live)return desk.openPlayer(url('player'));emit();window.open(url('player'),'_blank');break;
     case'fullscreen':document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>toast(plain('請在獨立瀏覽器進入全螢幕','Open in a standalone browser to use full screen.')));break;
     case'import':$('#importFile').click();break;
     case'export':try{await exportPack();}catch(err){toast(err.message);}break;
@@ -1314,6 +1319,7 @@ document.addEventListener('click',async e=>{
     case'reveal-and-play':
       if(['ready','revealed'].includes(session.phase)) break;
       freezeClock();session.phase='revealed';session.locked=true;stopClue();
+      if(live) effect('correct');
       if(!q()?.revealVideo) setRemoteReveal(q());
       render();emit();
       if(q()?.revealVideo) await playReveal();
@@ -1363,7 +1369,7 @@ document.addEventListener('change',e=>{
   
 });
 document.addEventListener('keydown',e=>{
-  if(view!=='host'||e.repeat||['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)||e.target.isContentEditable||e.ctrlKey||e.metaKey||e.altKey) return;
+  if(live||view!=='host'||e.repeat||['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)||e.target.isContentEditable||e.ctrlKey||e.metaKey||e.altKey) return;
   const key=e.key.toLowerCase();
   if(key==='x'||key==='c'){e.preventDefault();effect(key==='x'?'wrong':'correct');return;}
   let action={n:'next',arrowright:'next',p:'prev',arrowleft:'prev',a:'reveal-and-play',m:'reveal-toggle',h:'hint',r:'replay',
@@ -1397,7 +1403,10 @@ setInterval(()=>{
   }
 },120);
 async function initialize(){
-  if(view!=='player'){
+  if(live&&view==='host'){
+    planner.restore(currentBank.finalRounds);
+    selectInitialRound();
+  }else if(view!=='player'){
     const initialRounds=()=>currentBank?.finalRounds??rules.defaults(questions);
     try {
       const saved=await loadFestivalOrder();
@@ -1493,6 +1502,9 @@ function updateBundledQuestion(saved,latest) {
   const editedAt=(Date.parse(item.editedAt)||0)>Date.parse(latest.editedAt)?item.editedAt:latest.editedAt;
   return {...item,song,artist,editedAt};
 }
+const desk=live&&window.createLiveDesk({session,rules,planner,q,indices,questions,roundRun,roundRemaining,formatClock,
+  esc,render,emit,toast,isFinal,stopRound,resetQuestion,enterRound,finishRound,startQuestion,pauseQuestion,
+  beginRound,hasLiveClue,clueLength,audio,revealVideo,playReveal,stopClue,effect,canShowHint,questionTypeLabels,view});
 initialize();
 
 })();
