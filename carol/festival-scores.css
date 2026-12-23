@@ -1,0 +1,39 @@
+/* Shared by the full host and the performance desk. */
+#roundNotice {
+  position:fixed; z-index:12000; inset:3vh auto auto 50%; transform:translateX(-50%);
+  padding:.75em 1.35em; border-radius:1em; background:#ffdc92; color:#272014;
+  font-size:clamp(17px,2.6vmin,34px); font-weight:750; box-shadow:0 6px 24px #0006;
+  pointer-events:none; white-space:nowrap;
+}
+.view-host .foot [data-action="score-overlay"] { color:#ffdf9a; border-color:#927b53; background:#27382f; }
+.view-host [data-action="score-overlay"] { white-space:nowrap; }
+.view-host [data-action="score-overlay"] kbd { font:inherit; padding:.04em .36em; border:1px solid currentColor; border-radius:.3em; }
+.view-host .foot [data-action="score-overlay"] span { font:inherit; color:inherit; letter-spacing:0; max-width:none; }
+.view-host :is(.foot,.scores) [data-action="score-overlay"][aria-pressed="true"] { background:#ffda8e; color:#192922; }
+@media(max-width:950px){.view-host .foot>span{display:none}}
+#stageScores {
+  position:fixed; inset:0; z-index:10000; display:grid; place-items:center; pointer-events:none;
+  background:rgba(3,13,15,.65); color:#fff9ea; font:650 3.8vmin/1.15 system-ui,"PingFang HK","Microsoft JhengHei",sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+#stageScores section {
+  width:min(90vw,148vmin); padding:4vmin; border:.32vmin solid #e9c37d; border-radius:3.8vmin;
+  background:linear-gradient(155deg,#18493f,#102c2a 80%); box-shadow:0 2vh 6vh #0006; box-sizing:border-box;
+}
+#stageScores header { color:#ffdc96; display:flex; justify-content:center; align-items:center; gap:2.6vmin; margin:0 0 3.4vmin; }
+#stageScores header b { font-size:5.3vmin; color:#fff9ea; }
+#stageScores ol { list-style:none; padding:0; margin:0; display:grid; gap:1.5vmin; grid-template-columns:repeat(3,minmax(0,1fr)); }
+#stageScores li { display:flex; align-items:center; gap:1.6vmin; border-radius:1.6vmin; background:#ffffff10; padding:2.1vmin; }
+#stageScores li small { display:grid; place-items:center; min-width:4.5vmin; height:4.5vmin; font-size:2.7vmin; border-radius:50%; color:#c4dcd2; background:#001b197d; }
+#stageScores li span { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+#stageScores li strong { color:#ffda8e; font-size:6.6vmin; margin-left:auto; }
+@media(max-aspect-ratio:5/4){
+  #stageScores ol{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #stageScores li{padding:.95vmin 1.8vmin}
+}
+/* Keep the cue controls and the projection button unobstructed. */
+body:has(.console) #roundNotice { left:calc((100vw - clamp(260px,23vw,560px) - max(5vw,48px)) / 2); top:3vh; font-size:clamp(14px,2.35vmin,32px); padding:.75em 1em; }
+body:not(:has(.console)) #roundNotice { top:auto; bottom:3vh; }
+@media(max-width:1070px) {
+  body:has(.console) #roundNotice { left:1.5vw; top:14vh; transform:none; max-width:24vw; white-space:normal; }
+}

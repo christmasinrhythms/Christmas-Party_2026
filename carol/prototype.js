@@ -19,6 +19,7 @@ function effect(key){
 let introToken=0;
 async function launchRound(){
   const run=roundRun(), token=++introToken;
+  hideScores();
   session.phase='intro';
   for(const part of ['Round '+(planner.rounds().findIndex(x=>x.id===session.roundId)+1),3,2,1]){
     session.count=part;render();emit();
@@ -85,7 +86,7 @@ function nextRound(){
 }
 function roundRun() {
   if(!roundRuns.has(session.roundId)){
-    roundRuns.set(session.roundId,{deadline:null,remaining:rules.ROUND_SECONDS,deciderUsed:false});
+    roundRuns.set(session.roundId,{deadline:null,remaining:rules.roundSeconds(planner.rounds().findIndex(r=>r.id===session.roundId)),deciderUsed:false});
   }
   return roundRuns.get(session.roundId);
 }
@@ -142,6 +143,7 @@ function selectInitialRound(){
 function enterRound(id){
   if(!planner.rounds().some(round=>round.id===id)||session.phase==='finished') return;
   stopRound();
+  $('#roundNotice')?.remove();
   session.roundId=id;
   const run=roundRun();
   const decider=questions.findIndex(item=>String(item.id)===run.deciderId);
@@ -187,7 +189,6 @@ function publicState(){
     index:Math.max(0,indices().indexOf(session.index)),total:indices().length,
     phase:session.phase,count:session.count,remaining:Math.ceil(session.remaining),duration:session.duration,
     isDecider:session.decider===session.index, hintsAvailable:!!(item?.hint||item?.hintImage), hintDue:session.hintDue,
-    roundRemaining:Math.ceil(roundRemaining()),
     prompt:started?item?.prompt||'':'',category:item?.category||'未分類',
     format:(item?.format||'自訂呈現').replace('（待上載片段）',''),
     image:started?item?.image||'':'',emoji:started?item?.emoji||'':'',
@@ -199,7 +200,52 @@ function publicState(){
     teams:session.scoresPublic?playingTeams().map(t=>({...t})):[],status:'same-browser-preview'
   };
 }
-function emit(){if(view==='host'){const s=publicState();window.showStatus?.(s.roundTitle+' · '+(s.index+1)+' / '+s.total+' · '+({ready:'準備',cue:'播放中',playing:'作答',revealed:'開估','round-ended':'本輪完結',paused:'暫停',ended:'時間到'}[s.phase]||s.phase));}if(view!=='player')channel?.postMessage({type:'state',state:publicState()});}
+// Keep score updates separate from the question and its playing video.
+let scoreOpen=false;
+function scoreButton(){
+  return `<button data-action="score-overlay" aria-pressed="${scoreOpen}"><kbd>Z</kbd> <span>${scoreOpen?'收起分數':'顯示分數'}</span></button>`;
+}
+function syncScores(){
+  const teams=scoreOpen?playingTeams().map(({name,score})=>({name,score})):[];
+  if(!teams.length)scoreOpen=false;
+  const button=$('[data-action="score-overlay"]');
+  if(button){
+    button.setAttribute('aria-pressed',String(scoreOpen));
+    button.querySelector('span').textContent=scoreOpen?'收起分數':'顯示分數';
+  }
+  channel?.postMessage({type:'score-overlay',title:currentRound()?.title,teams});
+}
+function hideScores(){
+  if(scoreOpen){scoreOpen=false;syncScores();}
+}
+function toggleScores(){
+  if(view!=='host'||$('dialog[open]'))return;
+  if(session.scoresPublic)return $('[data-action="scoreboard"]')?.click();
+  if(!scoreOpen&&!playingTeams().length)return toast('本輪未有參賽隊伍');
+  scoreOpen=!scoreOpen;
+  syncScores();
+}
+function displayScores({teams,title}){
+  let overlay=$('#stageScores');
+  if(!teams?.length){overlay?.remove();return;}
+  if(!overlay){
+    overlay=document.createElement('aside');
+    overlay.id='stageScores';
+    overlay.setAttribute('aria-label','本輪分數');
+    document.body.append(overlay);
+  }
+  const sorted=[...teams].sort((a,b)=>b.score-a.score);
+  overlay.innerHTML=`<section><header>${esc(title)}<b>本輪分數</b></header>
+    <ol>${sorted.map((t,i)=>`<li><small>${sorted.findIndex(x=>x.score===t.score)+1}</small><span>${esc(t.name)}</span><strong>${esc(t.score)}</strong></li>`).join('')}</ol></section>`;
+}
+document.addEventListener('keydown',e=>{
+  if((e.code!=='KeyZ'&&e.key.toLowerCase()!=='z')||e.repeat||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||
+    !['host','player'].includes(view)||e.target.closest('input,textarea,select,[contenteditable="true"],dialog'))return;
+  e.preventDefault();
+  if(view==='host')toggleScores();
+  else channel?.postMessage({type:'toggle-scores'});
+});
+function emit(){if(view==='host'){if(scoreOpen)syncScores();const s=publicState();window.showStatus?.(s.roundTitle+' · '+(s.index+1)+' / '+s.total+' · '+({ready:'準備',cue:'播放中',playing:'作答',revealed:'開估','round-ended':'本輪完結',paused:'暫停',ended:'時間到'}[s.phase]||s.phase));}if(view!=='player')channel?.postMessage({type:'state',state:publicState()});}
 function displayClock(remaining){
   const clock=$('#clock');
   if(!clock) return;
@@ -207,7 +253,9 @@ function displayClock(remaining){
   clock.classList.toggle('urgent',remaining<=5);
 }
 channel?.addEventListener('message',({data})=>{
-  if(data.type==='request'&&view==='host') emit();
+  if(data.type==='request'&&view==='host'){emit();if(!scoreOpen)syncScores();}
+  if(data.type==='toggle-scores'&&view==='host')toggleScores();
+  if(data.type==='score-overlay'&&view==='player')displayScores(data);
   if(data.type==='clock'&&view==='player'&&snapshot?.phase==='playing'){
     snapshot.remaining=data.remaining;
     displayClock(data.remaining);
@@ -225,7 +273,7 @@ channel?.addEventListener('message',({data})=>{
 });
 function toast(s){clearTimeout(toastTimer);const el=$('#toast');el.classList.remove('show');const inline=$('#planFeedback');if(inline){inline.textContent=s;toastTimer=setTimeout(()=>inline.textContent='',4500);return}el.textContent=s;el.classList.add('show');toastTimer=setTimeout(()=>el.classList.remove('show'),3200)}
 function url(v){const u=new URL(location.href);u.searchParams.set('view',v);u.searchParams.set('variant',variant);return u}
-function navigate(v){if(session.phase==='intro'&&v!=='host')resetQuestion();if(view==='plan'&&v!=='plan')planner.cancelDraw();if(view!==v)window.scrollTo(0,0);if(view==='library'&&v!=='library')stopAudio();if(v==='library'||v==='plan'){pauseQuestion();stopRound();revealVideo.pause();}if(view!=='player')emit();view=v;history.replaceState({},'',url(v));if(v==='player'){snapshot=null;channel?.postMessage({type:'request'})}render()}
+function navigate(v){if(view!==v){hideScores();$('#stageScores')?.remove();$('#roundNotice')?.remove();}if(session.phase==='intro'&&v!=='host')resetQuestion();if(view==='plan'&&v!=='plan')planner.cancelDraw();if(view!==v)window.scrollTo(0,0);if(view==='library'&&v!=='library')stopAudio();if(v==='library'||v==='plan'){pauseQuestion();stopRound();revealVideo.pause();}if(view!=='player')emit();view=v;history.replaceState({},'',url(v));if(v==='player'){snapshot=null;channel?.postMessage({type:'request'})}render()}
 function intro(title,caption,description,actions='') {
   return `<section class="intro"><div><h1>${bi(title,caption)}</h1><p class="subtle ui-copy">${description}</p></div><div class="actions">${actions}</div></section>`;
 }
@@ -568,6 +616,7 @@ function scores(){
     <label class="score-step">${bi('每次調整分數','Points per click')}<input id="delta" type="number" min="1" max="1000" value="${session.delta}"></label>
     <button data-action="undo">↶ ${bi('撤銷調分','Undo score')}</button>
 
+    ${scoreButton()}
     <button data-action="team-edit">${bi('編輯隊伍','Edit teams')}</button></div></section>`;
 }
 function host() {
@@ -659,6 +708,25 @@ function player(){
       `<a href="${esc(state.reveal.watch)}" target="_blank" rel="noopener noreferrer">↗ ${bi('另開影片','Open video')}</a>`:''}<button data-action="host">${bi('主持預覽','Host preview')}</button><button data-action="fullscreen">⛶ ${bi('全螢幕','Full screen')}</button></div>
   </div>`;
 }
+function notifyRoundTime(){
+  // Do not re-render the stage, steal keyboard focus or touch the question clock.
+  const pause=$('[data-action="round-pause"]');
+  if(pause){
+    pause.disabled=true;
+    pause.innerHTML=bi('時間到','Time up');
+    if(canDecide()&&!$('[data-action="decider"]'))pause.insertAdjacentHTML('afterend',deciderButton());
+  }
+  $('#roundNotice')?.remove();
+  const notice=document.createElement('div');
+  notice.id='roundNotice';
+  notice.setAttribute('role','status');
+  notice.textContent=(currentRound()?.title||'本輪')+' 時間到 · 可繼續出題';
+  document.body.append(notice);
+  setTimeout(()=>notice.remove(),5000);
+}
+function deciderButton(){
+  return `<button class="primary" data-action="decider">${bi('加一題定勝負','Sudden death')}</button>`;
+}
 function roundControls() {
   const rounds=planner.rounds();
   const active=currentRound();
@@ -676,8 +744,8 @@ function roundControls() {
     </div>`:''}
     ${active&&!finished&&!ended?`<div class="round-timer">
       <span>${bi('回合倒數','Round time')}</span><strong id="roundClock">${formatClock(remaining)}</strong>
-      <button data-action="round-pause" ${remaining===0||session.phase==='intro'?'disabled':''}>${roundRun().deadline!==null?bi('暫停回合','Pause round'):bi('開始回合','Start round')}</button>
-      ${canDecide()?`<button class="primary" data-action="decider">${bi('加一題定勝負','Sudden death')}</button>`:''}
+      <button data-action="round-pause" ${remaining===0||session.phase==='intro'?'disabled':''}>${remaining===0?bi('時間到','Time up'):roundRun().deadline!==null?bi('暫停回合','Pause round'):bi('開始回合','Start round')}</button>
+      ${canDecide()?deciderButton():''}
       ${remaining===0?`<span class="round-done">${bi('可繼續出題','Keep playing')}</span>`:''}
     </div>`:''}
     ${finished||ended?`<button class="primary" data-action="scoreboard" ${playingTeams().length?'':'disabled'}>${session.scoresPublic?bi('收起分數','Hide scores'):bi('確認並展示分數','Confirm scores')}</button>`:''}
@@ -1116,6 +1184,7 @@ revealVideo.addEventListener('timeupdate',()=>{
 });
 function freezeClock(){if(deadline!==null)session.remaining=Math.max(0,(deadline-Date.now())/1000);deadline=null}
 function resetQuestion(phase='ready',direct=false){
+  hideScores();
   ++introToken;session.scoresPublic=false;
   stopAudio();
   deadline=null;
@@ -1187,6 +1256,7 @@ function expireQuestion(){
   render();emit();
 }
 function finishGame(){
+  hideScores();
   session.scoresPublic=false;session.phase='finished';
   session.locked=true;
   deadline=null;
@@ -1195,6 +1265,7 @@ function finishGame(){
   render();emit();
 }
 function finishRound(){
+  $('#roundNotice')?.remove();
   stopRound();
   roundRun().closed=true;
   resetQuestion('round-ended');
@@ -1290,10 +1361,11 @@ document.addEventListener('click',async e=>{
   }
   switch(action){
     case'correct':case'wrong':effect(action);break;
+    case'score-overlay':toggleScores();break;
     case'scoreboard':
       if(!['finished','round-ended'].includes(session.phase)||!playingTeams().length)break;
       if(!live&&!session.scoresPublic&&!confirm('已核對本輪分數，確認在大螢幕展示？'))break;
-      session.scoresPublic=!session.scoresPublic;render();emit();break;
+      hideScores();session.scoresPublic=!session.scoresPublic;render();emit();break;
     case'library':case'plan':case'host':case'player':navigate(action);break;
     case'open-player':if(live)return desk.openPlayer(url('player'));emit();window.open(url('player'),'_blank');break;
     case'fullscreen':document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>toast(plain('請在獨立瀏覽器進入全螢幕','Open in a standalone browser to use full screen.')));break;
@@ -1318,7 +1390,7 @@ document.addEventListener('click',async e=>{
     case'decider':beginDecider();break;
     case'reveal-and-play':
       if(['ready','revealed'].includes(session.phase)) break;
-      freezeClock();session.phase='revealed';session.locked=true;stopClue();
+      hideScores();freezeClock();session.phase='revealed';session.locked=true;stopClue();
       if(live) effect('correct');
       if(!q()?.revealVideo) setRemoteReveal(q());
       render();emit();
@@ -1335,7 +1407,7 @@ document.addEventListener('click',async e=>{
     case'replay':await replayQuestion();break;
     case'hint':
       if(!canShowHint()) break;
-      session.showHint=!session.showHint;render();emit();break;
+      hideScores();session.showHint=!session.showHint;render();emit();break;
     case'reset-question':resetQuestion();break;
     case'next':case'prev':{
       const order=indices();
@@ -1388,7 +1460,7 @@ setInterval(()=>{
     if(clock) clock.textContent=formatClock(remaining);
     if(remaining===0){
       stopRound();
-      render();emit();
+      if(view==='host')notifyRoundTime();
     }
   }
   if(deadline===null) return;
@@ -1503,7 +1575,7 @@ function updateBundledQuestion(saved,latest) {
   return {...item,song,artist,editedAt};
 }
 const desk=live&&window.createLiveDesk({session,rules,planner,q,indices,questions,roundRun,roundRemaining,formatClock,
-  esc,render,emit,toast,isFinal,stopRound,resetQuestion,enterRound,finishRound,startQuestion,pauseQuestion,
+  scoreButton,syncScores,esc,render,emit,toast,isFinal,stopRound,resetQuestion,enterRound,finishRound,startQuestion,pauseQuestion,
   beginRound,hasLiveClue,clueLength,audio,revealVideo,playReveal,stopClue,effect,canShowHint,questionTypeLabels,view});
 initialize();
 

@@ -41,6 +41,7 @@ window.createLiveDesk=function(api){
     const el=$('[data-team="'+i+'"]');
     el.querySelector('b').textContent=t.score+delta;
     el.classList.toggle('scored',t.score+delta>0);
+    api.syncScores();
     el.animate([{background:'#f9cb75',color:'#172523'},{}],{duration:400});
   }
   function scores(){
@@ -87,7 +88,7 @@ window.createLiveDesk=function(api){
           ${key('prev','上一題','prev','←',intro||pos===0)}
           ${key('next','下一題','next','→',intro||pos===order.length-1)}
         </div>
-        <div class="foot"><span>按隊號加 1 分　·　右鍵減 1 分</span><button data-action="settle" ${intro?'disabled':''}>${icon('flag')}完結本回合</button></div>`}
+        <div class="foot">${api.scoreButton()}<span>按隊號加 1 分 · 右鍵減 1 分</span><button data-action="settle" ${intro?'disabled':''}>${icon('flag')}完結本回合</button></div>`}
       </section>
       <aside class="order"><div class="heading">${icon('list')}題目順序 <small>${pad(pos+1)} / ${order.length}</small></div>
       <div class="desk-queue-list">${queue(order)}</div></aside>
