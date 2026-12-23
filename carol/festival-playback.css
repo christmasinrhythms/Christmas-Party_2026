@@ -1,0 +1,37 @@
+.stage-screen .round-card strong.ready-pop, #deck .ready-pop {
+  position:fixed; inset:0; margin:auto; width:max-content; height:max-content;
+  z-index:100; background:linear-gradient(150deg,#184137,#0e2b27); color:#fff6e2;
+  font:bold min(9.5vw,13vh)/1.2 system-ui,"PingFang HK","Microsoft JhengHei",sans-serif;
+  padding:.58em .95em; border:.36vmin solid #ffdd95; border-radius:.35em;
+  box-shadow:0 0 0 100vmax #10070bc9,0 1.6vmin 5vmin #0006;
+  animation:festivalReady .15s ease-out; pointer-events:none; white-space:nowrap;
+}
+@keyframes festivalReady{from{opacity:.4;transform:scale(.94)}}
+@media(prefers-reduced-motion:reduce){.stage-screen .round-card strong.ready-pop,#deck .ready-pop{animation:none}}
+.view-host .meters #questionNumber { font-size:clamp(30px,6.6vmin,98px); color:#ffda94 }
+.view-host .track, .view-host .queue-item>span {min-width:0;grid-template-columns:minmax(0,1fr)}
+.view-host .track :is(b,small),.view-host .queue-item>span>b {display:block;width:max-content;max-width:none;white-space:nowrap;overflow-wrap:normal;line-height:1.26}
+.stage-screen .stage .stage-hint .hint-body {min-width:0}
+.stage-screen .stage .stage-hint .hint-copy {white-space:pre;overflow-wrap:normal;line-height:1.32}
+.stage-screen .screen-shell .stage .answer-reveal :is(.answer-copy,.answer-artist) {
+  display:block; white-space:pre; overflow-wrap:normal; width:100%; min-width:0; text-align:center;
+}
+.stage-screen .stage .clue {text-wrap:balance;word-break:normal}
+@media(min-aspect-ratio:4/3){
+  .stage-screen .screen-shell .stage.long-credits[data-has-mv] .stage-content {
+    grid-template:minmax(0,1fr) auto / minmax(0,1fr); gap:1.2vh; justify-items:center;
+  }
+  .stage-screen .screen-shell .stage.long-credits[data-has-mv] :is(#stageRevealVideo,#stageRevealFrame) {
+    width:100%;height:100%;min-height:0;max-height:58vh;object-fit:contain;
+  }
+  .stage-screen .screen-shell .stage.long-credits[data-has-mv] .answer-reveal {
+    width:86vw; max-width:none; font-size:6.5vmin; gap:.6vh; padding:1.4vmin 2vw;
+  }
+  .stage-screen .screen-shell .stage.long-credits[data-has-mv] .answer-reveal small {display:none}
+}
+#deck .scene.answer :is(h2,p),#deck.hinting .scene h2 {white-space:pre;overflow-wrap:normal;min-width:0}
+#deck .scene.answer>div{min-width:0}
+.stage-screen .screen-shell .stage .answer-reveal :is(.answer-copy,.answer-artist) {line-height:1.36}
+@media(min-aspect-ratio:4/3){
+  .stage-screen .screen-shell .stage[data-has-mv]:not(.long-credits) .answer-reveal {width:100%;max-width:100%}
+}

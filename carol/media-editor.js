@@ -89,6 +89,8 @@ function waveform(canvas,source,isCurrent,peaks) {
 
 function bindTimeline(box,{announce,haltOthers}) {
   const media=box.querySelector('audio,video');
+  const previewTrack=window.festivalPlayback.track(media,display);
+  media.stopPreview=()=>previewTrack.pause();
   const slider=side=>box.querySelector(`[data-range="${side}"]`);
   const input=side=>box.querySelector(`[data-number="${side}"]`);
   let segment={start:0,end:0};
@@ -124,7 +126,7 @@ function bindTimeline(box,{announce,haltOthers}) {
       segment.end=clamp(value,gap,duration);
       if(segment.start>segment.end-gap) segment.start=Math.max(0,segment.end-length);
     }
-    media.pause();
+    previewTrack.pause();
     media.currentTime=segment[side];
     display();
   }
@@ -155,16 +157,11 @@ function bindTimeline(box,{announce,haltOthers}) {
   box.querySelector('[data-preview]').onclick=async()=>{
     if(!duration) return;
     haltOthers(media);
-    media.currentTime=segment.start;
-    try{await media.play();}
+    try{await previewTrack.play(media.getAttribute('src'),segment.start,segment.end,true);}
     catch(error){if(error.name!=='AbortError') announce('試播失敗。','Preview could not play.');}
   };
-  box.querySelector('[data-stop]').onclick=()=>media.pause();
+  box.querySelector('[data-stop]').onclick=media.stopPreview;
   media.addEventListener('timeupdate',()=>{
-    if(!media.paused&&media.currentTime>=segment.end){
-      media.pause();
-      media.currentTime=segment.end;
-    }
     display();
   });
   media.addEventListener('seeked',display);
@@ -176,7 +173,7 @@ function bindTimeline(box,{announce,haltOthers}) {
     get segment(){return segment;},
     setSource(src,start,end,defaultLength,peaks) {
       const request=++version;
-      media.pause();
+      previewTrack.pause();
       pending=Boolean(src);
       invalid=false;
       duration=0;
@@ -221,7 +218,7 @@ window.bindFestivalMediaEditor=function(form,item,announce) {
     audio:{data:item.audio||'',name:item.audioName||''},
     reveal:{data:item.revealVideo||'',name:item.revealVideoName||item.revealTitle||'',source:item.revealSourceUrl||'',peaks:item.revealWaveform}
   };
-  const haltOthers=current=>form.querySelectorAll('audio,video').forEach(media=>{if(media!==current) media.pause();});
+  const haltOthers=current=>form.querySelectorAll('audio,video').forEach(media=>{if(media!==current)media.stopPreview?.();});
   const audio=bindTimeline($('[data-timeline="audio"]'),{announce,haltOthers});
   const reveal=bindTimeline($('[data-timeline="reveal"]'),{announce,haltOthers});
   const mediaInputs={

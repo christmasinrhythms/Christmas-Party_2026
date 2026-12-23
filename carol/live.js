@@ -1,4 +1,4 @@
-/* Performance view. The original desk owns playback, projection and both clocks. */
+/* Performance view. The original desk owns playback, projection and the round clock. */
 window.createLiveDesk=function(api){
   'use strict';
   const {session:s,planner,q,indices,questions,roundRun,roundRemaining,formatClock,esc,
@@ -59,7 +59,7 @@ window.createLiveDesk=function(api){
     return order.map((id,k)=>{
       const item=questions[id],now=id===s.index;
       return `<button data-select="${id}" data-question-id="${esc(item.id)}" ${now?'aria-current="step"':''} ${['round-ended','intro'].includes(s.phase)?'disabled':''}>
-      <span class="num">${now?icon('play'):pad(k+1)}</span><span class="track"><b>${esc(item.song)}</b><small>${esc(item.artist)}</small></span>
+      <span class="num">${now?icon('play'):pad(k+1)}</span><span class="track" title="${esc(item.song)} · ${esc(item.artist)}"><b>${esc(item.song)}</b><small>${esc(item.artist?.replace(/（[^）]*伴奏）$/u,''))}</small></span>
       <span data-type="${esc(item.format)}">${esc(types[item.format]||item.format)}</span></button>`;
     }).join('');
   }
@@ -67,20 +67,20 @@ window.createLiveDesk=function(api){
     const order=indices(),pos=order.indexOf(s.index),phase=s.phase;
     const intro=phase==='intro',ended=phase==='round-ended',ready=phase==='ready',answer=phase==='revealed';
     const active=canShowHint(),running=['cue','playing'].includes(phase);
-    const mainLabel=ready?(roundRun().started?'開始出題':'開始本回合'):intro?'倒數 '+s.count:
-      answer?(revealVideo.paused?'播放 MV':'暫停 MV'):phase==='ended'?'時間到':running?'暫停':'繼續';
-    const status=({ready:'等待開始',intro:'倒數中',cue:'播放題目','cue-paused':'播放暫停',playing:'作答中',paused:'已暫停',ended:'時間到',revealed:'已開估','round-ended':'已結算'})[phase];
+    const mainLabel=ready?(roundRun().started?'開始出題':'開始本回合'):intro?(s.count==='準備好未？'?s.count:'倒數 '+s.count):
+      answer?(revealVideo.paused?'播放 MV':'暫停 MV'):running?'暫停':'繼續';
+    const status=({ready:'等待開始',intro:s.count==='準備好未？'?'準備出題':'倒數中',cue:'播放題目','cue-paused':'播放暫停',playing:'作答中',paused:'已暫停',revealed:'已開估','round-ended':'已結算'})[phase];
     const rounds=planner.rounds().map((r,i)=>`<button data-round="${i}" aria-pressed="${s.roundId===r.id}">${i?'第二輪':'第一輪'}</button>`).join('');
     return `<section class="console">
       <section class="deck">
         <div class="round-line"><div class="switch">${rounds}</div><button data-action="open-player">${icon('screen')}開啟大螢幕</button></div>
         <div class="meters">
           <div><small>回合倒數</small><b id="roundClock">${formatClock(roundRemaining())}</b></div>
-          <div><small>第 ${pos+1} 題 · ${esc(questionTypeLabels[q().format]?.[0]||q().format)}</small><b id="state" data-phase="${phase}">${status}</b></div>
-          <div><small id="timeLabel">${phase.startsWith('cue')?'片段剩餘':answer?'MV 剩餘':'作答倒數'}</small><b id="clock">${Math.ceil(s.remaining)}<small>秒</small></b></div>
+          <div><small>${esc(questionTypeLabels[q().format]?.[0]||q().format)}</small><b id="state" data-phase="${phase}">${status}</b></div>
+          <div><small>題目進度</small><b id="questionNumber">${pad(pos+1)} / ${pad(order.length)}</b></div>
         </div>
         ${ended?results():`<div class="pads">
-          ${key('transport',mainLabel,running||answer&&!revealVideo.paused?'pause':'play','Space',intro||phase==='ended'||answer&&!q().revealVideo)}
+          ${key('transport',mainLabel,running||answer&&!revealVideo.paused?'pause':'play','Space',intro||answer&&!q().revealVideo)}
           ${key('hint',s.showHint?'收起提示':'提示','hint','H',!active||!(q().hint||q().hintImage),'aria-pressed="'+s.showHint+'"')}
           ${key('restart',answer?'重播 MV':'重播','replay','B',!active&&!answer||answer&&!q().revealVideo)}
           ${key('wrong','答錯','no','X',!active)}
@@ -132,15 +132,8 @@ window.createLiveDesk=function(api){
     d.onclose=()=>d.remove();d.showModal();d.querySelector('#cancel').focus();
   }
   function tick(){
-    const clock=$('#clock');
-    if(!clock)return;
+    if(!$('#state'))return;
     const mv=s.phase==='revealed';
-    if(mv||s.phase.startsWith('cue')){
-      const item=q(),remaining=mv?(item.revealOut??revealVideo.duration)-(revealVideo.currentTime||item.revealIn||0):
-        clueLength(item)+Number(item.start||0)-(audio.currentTime||item.start||0);
-      const value=Number.isFinite(remaining)?Math.max(0,Math.ceil(remaining)):'–';
-      if(clock.firstChild.nodeValue!==String(value))clock.firstChild.nodeValue=value;
-    }
     if(mv){
       const b=$('[data-action="transport"]'),paused=revealVideo.paused;
       if(b.classList.contains('play')!==paused){
@@ -151,33 +144,24 @@ window.createLiveDesk=function(api){
     }
   }
   setInterval(tick,180);
-  let hintTimer;
+
   function afterRender(){
-    if(!s.showHint||!canShowHint()){
-      clearTimeout(hintTimer);hintTimer=null;
-    }else if(!hintTimer){
-      hintTimer=setTimeout(()=>{
-        hintTimer=null;
-        if(s.showHint&&canShowHint()){s.showHint=false;render();emit();}
-      },3000);
-    }
     tick();
-    if(s.hintDue&&!s.showHint&&canShowHint())$('[data-action=hint]').classList.add('due');
   }
   const handlers={
     transport(){
-      if(s.phase==='revealed')return revealVideo.paused?playReveal():revealVideo.pause();
+      if(s.phase==='revealed')return api.mvTrack.active?api.mvTrack.pause():playReveal();
       if(['playing','cue'].includes(s.phase)){pauseQuestion();stopRound();render();emit();}
       else startQuestion();
     },
     'repeat-question'(){
-      if(canShowHint()||s.phase==='revealed')resetQuestion('ready',true);
+      if(canShowHint()||s.phase==='revealed')resetQuestion('ready',true,s.showHint&&s.phase!=='revealed');
     },
     restart(){
       if(s.phase==='revealed'){
-        revealVideo.currentTime=Number(q().revealIn||0);return playReveal();
+        return playReveal(true);
       }
-      resetQuestion('ready',true);
+      resetQuestion('ready',true,s.showHint);
     },
     settle,
     resume(){roundRun().closed=false;resetQuestion();},

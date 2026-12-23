@@ -5,11 +5,12 @@ const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=
 const bi=window.festivalLabel=(zh,en)=>`<span class="ui-label"><span class="ui-zh">${esc(zh)}</span> <span class="ui-en" lang="en">${esc(en)}</span></span>`;
 const plain=window.festivalText=(zh,en)=>zh+' · '+en;
 const questionCount=count=>bi(count+' 題',count===1?'1 question':count+' questions');
-const params=new URLSearchParams(location.search);let view=params.get('view')||'host',variant=params.get('variant')||'A',editing=null,mediaEditor=null,deadline=null,toastTimer,playerConnection=false;
+const params=new URLSearchParams(location.search);let view=params.get('view')||'host',variant=params.get('variant')||'A',editing=null,mediaEditor=null,toastTimer,playerConnection=false;
 const labels={A:'A · 主持工作桌',B:'B · 導覽側欄',C:'C · 專注單欄'};if(!labels[variant])variant='A';if(!['host','library','plan','player'].includes(view))view='library';
 const live=typeof window.createLiveDesk==='function';
 if(live) view=params.get('view')==='player'?'player':'host';
 const rules=window.festivalRules;
+const playback=window.festivalPlayback;
 const sounds={correct:new Audio('correct.wav?v=hall2'),wrong:new Audio('wrong.wav?v=hall2')};
 function effect(key){
   for(const f of Object.values(sounds)) f.pause();
@@ -50,7 +51,7 @@ if(currentBank?.questions?.length){
 }
 const newTeams=()=>Array.from({length:12},(_,i)=>({name:`第 ${i+1} 隊`,genre:'',score:0}));
 let session={roundId:'',finalists:[],winners:[],finalScores:{},index:0,phase:'ready',
-  remaining:rules.QUESTION_SECONDS,duration:rules.QUESTION_SECONDS,showHint:false,hintDue:false,
+  showHint:false,
   locked:false,scoresPublic:false,teams:newTeams(),delta:1,history:[],submissions:[],decider:null};
 const roundRuns=new Map();
 let cueToken=0;
@@ -63,7 +64,8 @@ revealVideo.preload='metadata';
 document.body.append(revealVideo);
 let revealTransport=null;
 let revealCompleted=false;
-let clueSegment=null;
+const clueTrack=playback.track(audio,()=>{if(session.phase==='cue')openAnswer();});
+const mvTrack=playback.track(revealVideo,()=>{revealCompleted=true;updateRevealTransport();});
 const channelName=[live?'song-festival-live':'song-festival-mv',currentBank?.revision,params.has('review')?'review':''].filter(Boolean).join(':');
 const channel='BroadcastChannel'in window?new BroadcastChannel(channelName):null;
 const planner = createFestivalPlanner({
@@ -187,8 +189,8 @@ function publicState(){
     genre:round?.genre||'',
 
     index:Math.max(0,indices().indexOf(session.index)),total:indices().length,
-    phase:session.phase,count:session.count,remaining:Math.ceil(session.remaining),duration:session.duration,
-    isDecider:session.decider===session.index, hintsAvailable:!!(item?.hint||item?.hintImage), hintDue:session.hintDue,
+    phase:session.phase,count:session.count,
+    isDecider:session.decider===session.index, hintsAvailable:!!(item?.hint||item?.hintImage),
     prompt:started?item?.prompt||'':'',category:item?.category||'未分類',
     format:(item?.format||'自訂呈現').replace('（待上載片段）',''),
     image:started?item?.image||'':'',emoji:started?item?.emoji||'':'',
@@ -246,20 +248,10 @@ document.addEventListener('keydown',e=>{
   else channel?.postMessage({type:'toggle-scores'});
 });
 function emit(){if(view==='host'){if(scoreOpen)syncScores();const s=publicState();window.showStatus?.(s.roundTitle+' · '+(s.index+1)+' / '+s.total+' · '+({ready:'準備',cue:'播放中',playing:'作答',revealed:'開估','round-ended':'本輪完結',paused:'暫停',ended:'時間到'}[s.phase]||s.phase));}if(view!=='player')channel?.postMessage({type:'state',state:publicState()});}
-function displayClock(remaining){
-  const clock=$('#clock');
-  if(!clock) return;
-  clock.innerHTML=clockDigits(Math.ceil(remaining));
-  clock.classList.toggle('urgent',remaining<=5);
-}
 channel?.addEventListener('message',({data})=>{
   if(data.type==='request'&&view==='host'){emit();if(!scoreOpen)syncScores();}
   if(data.type==='toggle-scores'&&view==='host')toggleScores();
   if(data.type==='score-overlay'&&view==='player')displayScores(data);
-  if(data.type==='clock'&&view==='player'&&snapshot?.phase==='playing'){
-    snapshot.remaining=data.remaining;
-    displayClock(data.remaining);
-  }
   if(data.type==='state'&&view==='player'){
     snapshot=data.state;
     playerConnection=true;
@@ -273,7 +265,7 @@ channel?.addEventListener('message',({data})=>{
 });
 function toast(s){clearTimeout(toastTimer);const el=$('#toast');el.classList.remove('show');const inline=$('#planFeedback');if(inline){inline.textContent=s;toastTimer=setTimeout(()=>inline.textContent='',4500);return}el.textContent=s;el.classList.add('show');toastTimer=setTimeout(()=>el.classList.remove('show'),3200)}
 function url(v){const u=new URL(location.href);u.searchParams.set('view',v);u.searchParams.set('variant',variant);return u}
-function navigate(v){if(view!==v){hideScores();$('#stageScores')?.remove();$('#roundNotice')?.remove();}if(session.phase==='intro'&&v!=='host')resetQuestion();if(view==='plan'&&v!=='plan')planner.cancelDraw();if(view!==v)window.scrollTo(0,0);if(view==='library'&&v!=='library')stopAudio();if(v==='library'||v==='plan'){pauseQuestion();stopRound();revealVideo.pause();}if(view!=='player')emit();view=v;history.replaceState({},'',url(v));if(v==='player'){snapshot=null;channel?.postMessage({type:'request'})}render()}
+function navigate(v){if(view!==v){hideScores();$('#stageScores')?.remove();$('#roundNotice')?.remove();}if(session.phase==='intro'&&v!=='host')resetQuestion();if(view==='plan'&&v!=='plan')planner.cancelDraw();if(view!==v)window.scrollTo(0,0);if(view==='library'&&v!=='library')stopAudio();if(v==='library'||v==='plan'){pauseQuestion();stopRound();mvTrack.pause();}if(view!=='player')emit();view=v;history.replaceState({},'',url(v));if(v==='player'){snapshot=null;channel?.postMessage({type:'request'})}render()}
 function intro(title,caption,description,actions='') {
   return `<section class="intro"><div><h1>${bi(title,caption)}</h1><p class="subtle ui-copy">${description}</p></div><div class="actions">${actions}</div></section>`;
 }
@@ -547,6 +539,7 @@ function questionMarkup(state){
 }
 function stage(state,player=false) {
   const {phase}=state;
+  if(phase==='intro'&&state.count==='準備好未？')return player?'<section class="round-card" data-phase="intro"><strong class="ready-pop" role="status">準備好未？</strong></section>':'<section class="round-card" data-phase="intro">準備好未？</section>';
   if(phase==='intro')return `<section class="round-card" data-phase="intro" role="status"><strong>${esc(state.count)}</strong></section>`;
   if(player&&state.scoresPublic)return `<section class="results-board">${[...state.teams].sort((a,b)=>b.score-a.score).map(t=>`<div><span>${esc(t.name)}</span><b>${t.score}</b></div>`).join('')}</section>`;
   if(phase==='finished'||phase==='round-ended'){
@@ -566,28 +559,26 @@ function stage(state,player=false) {
   const progress=state.isDecider?bi('定勝負','Sudden death'):
     state.total?bi(`第 ${state.index+1} 題`,`Question ${state.index+1}`):'';
   const image=state.image?`<img class="clue-image" src="${esc(state.image)}" alt="本題圖片線索 · Image clue">`:'';
-  const waiting=player&&phase==='ended'?`<div class="stage-wait" role="status"><strong>${bi('時間到','Time’s up')}</strong><span>${bi('等待主持開估','Wait for the host to reveal')}</span></div>`:'';
   const hint=state.hint||state.hintImage?`<div class="stage-hint preview-note" role="status">
       <div class="hint-body">
         <div class="hint-label">${bi('提示','Hint')}</div>
-        ${state.hint?`<div class="hint-copy">${esc(state.hint).replace("Kiri T 翻唱（原唱：彭羚），4 個字","Kiri T 翻唱<br>（原唱：彭羚）<br>4 個字")}</div>`:''}
+        ${state.hint?`<div class="hint-copy">${esc(playback.hintLines(state.hint))}</div>`:''}
       </div>
       ${state.hintImage?`<img class="hint-image" src="${esc(state.hintImage)}" alt="提示圖片 · Hint image">`:''}
     </div>`:'';
   return `<section class="stage" data-phase="${esc(phase)}" data-format="${esc(String(state.format).toLowerCase())}" ${showVideo?'data-has-mv':''} ${imageLayout}>
     <div class="stage-top">
       <span class="stage-type">${player?biQuestionType(state.format):esc(state.category+' / '+state.format)}</span>
-      ${player?`<div class="stage-timing"><span class="stage-phase">${status}</span>`:''}
-      <span class="clock${state.remaining<=5?' urgent':''}" id="clock">${clockDigits(state.remaining)}</span>${player?'</div>':''}
+      ${player?`<div class="stage-timing"><span class="stage-phase">${status}</span></div>`:''}
     </div>
     ${player?'<div class="stage-content">':''}
     ${player?`<div class="question-display">
       ${phase==='ready'?`<h2>${heading}</h2>`:`${image}${questionMarkup(state)}`}
-    </div>${waiting}`:`<h2>${heading}</h2>${image}${questionMarkup(state)}`}
+    </div>`:`<h2>${heading}</h2>${image}${questionMarkup(state)}`}
     ${hint}
     ${phase==='revealed'?`
       ${showVideo?remoteVideo?`<iframe id="stageRevealFrame" src="${esc(state.reveal.src)}" allow="autoplay; encrypted-media; fullscreen" referrerpolicy="strict-origin-when-cross-origin" title="開估 MV · Reveal MV"></iframe>`:'<video id="stageRevealVideo" muted playsinline aria-label="開估 MV · Reveal MV"></video>':''}
-      <div class="answer-reveal"><small>${bi('答案','Answer')}</small><span class="answer-copy">${esc(state.answer)}</span>${state.artist?`<span class="answer-artist muted">${esc(state.artist).replace("翻唱（原唱：","翻唱<br>（原唱：")}</span>`:''}
+      <div class="answer-reveal"><small>${bi('答案','Answer')}</small><span class="answer-copy">${esc(state.format==="Lyric"?state.answer.replace(/\s+\/\s+/g,"\n"):state.answer)}</span>${state.artist?`<span class="answer-artist muted">${esc(state.artist)}</span>`:''}
       ${state.answerImage?`<img class="answer-image" src="${esc(state.answerImage)}" alt="答案圖片 · Answer image">`:''}
       </div>`:''}
     ${player?'</div>':''}
@@ -597,9 +588,6 @@ function stage(state,player=false) {
 }
 function biQuestionType(format){
   return Object.hasOwn(questionTypeLabels,format)?bi(...questionTypeLabels[format]):esc(format);
-}
-function clockDigits(seconds) {
-  return `${seconds}<small><span>秒</span><span lang="en">SEC</span></small>`;
 }
 function scores(){
   const teams=playingTeams();
@@ -640,8 +628,6 @@ function host() {
           ${item.aliases ? `<p>${bi('接受別名','Aliases')}　${esc(item.aliases)}</p>` : ''}
           ${item.hint||item.hintImage?`<p class="private-hint">${bi('主持提示','Host hint')}　${esc(item.hint||'')}</p>`:''}
           ${item.hintImage?`<img class="host-hint-image" src="${esc(item.hintImage)}" alt="主持提示圖片 · Host hint image">`:''}
-          ${session.hintDue&&!session.showHint?`<div class="hint-callout" role="status">${item.hint||item.hintImage?bi('已過 10 秒，可給提示','10 seconds elapsed · Give the hint'):bi('已過 10 秒，此題可口頭提示','10 seconds elapsed · Give a verbal hint')}</div>`:''}
-          ${session.phase==='ended'?`<div class="end-callout" role="status">${bi('時間到，請主持開估','Time’s up · Reveal when ready')}</div>`:''}
           ${session.phase==='revealed'&&!item.revealVideo&&revealWatchUrl(item)?`<p><a class="reveal-fallback" href="${esc(revealWatchUrl(item))}" target="_blank" rel="noopener noreferrer">${bi('另開開估影片','Open reveal video')} ↗</a></p>`:''}
           <p id="audioStatus" aria-live="polite">${mediaStatusLabel()}</p>
           <details ${session.detailsOpen ? 'open' : ''} id="questionOptions"><summary>${bi('題目設定及備註','Settings and notes')}</summary>
@@ -681,10 +667,10 @@ function hostDock() {
     </div>
     <div class="dock-play">
       <button class="primary" data-action="${inProgress?'pause':'start'}" ${!canStart&&!inProgress?'disabled':''}>${main} <kbd>Space</kbd></button>
-      ${cueActive?`<button class="stop-clue" data-action="cue-skip">${bi('停播並開始作答','Stop & start timer')} <kbd>S</kbd></button>`:
+      ${cueActive?`<button class="stop-clue" data-action="cue-skip">${bi('停播並開始作答','Stop clue and answer')} <kbd>S</kbd></button>`:
         `<button class="stop-clue" data-action="stop-replay" ${audio.paused?'hidden':''}>${bi('停止重播','Stop replay')} <kbd>S</kbd></button>`}
       <button data-action="replay" ${canReplay?'':'disabled'}>${replayLabel} <kbd>R</kbd></button>
-      ${q()?.hint||q()?.hintImage?`<button class="${session.hintDue&&!session.showHint?'hint-ready':''}" data-action="hint" aria-pressed="${session.showHint}" ${canShowHint()?'':'disabled'}>${session.showHint?bi('隱藏提示','Hide hint'):bi('顯示提示','Show hint')} <kbd>H</kbd></button>`:''}
+      ${q()?.hint||q()?.hintImage?`<button data-action="hint" aria-pressed="${session.showHint}" ${canShowHint()?'':'disabled'}>${session.showHint?bi('隱藏提示','Hide hint'):bi('顯示提示','Show hint')} <kbd>H</kbd></button>`:''}
     </div>
     <div class="dock-effects">
       <button data-action="correct" title="只播放掌聲 · Applause">👏 答對 <kbd>C</kbd></button>
@@ -709,7 +695,7 @@ function player(){
   </div>`;
 }
 function notifyRoundTime(){
-  // Do not re-render the stage, steal keyboard focus or touch the question clock.
+  // Do not re-render the stage, steal keyboard focus or interrupt playback.
   const pause=$('[data-action="round-pause"]');
   if(pause){
     pause.disabled=true;
@@ -758,6 +744,26 @@ function roundControls() {
     </div>`:''}
   </section>`;
 }
+function fitGameText(){
+  if(view==='host'){
+    for(const el of document.querySelectorAll('.track b,.track small,.queue-item>span>b')){
+      playback.fit(el,el.parentElement.clientWidth);
+    }
+  }
+  if(view!=='player')return;
+  const hint=$('.hint-copy');
+  if(hint) playback.fit(hint,hint.parentElement.clientWidth,innerHeight*(innerWidth>innerHeight ? .58 : .26));
+  const box=$('.answer-reveal');
+  if(!box)return;
+  const stage=box.closest('.stage'),title=box.querySelector('.answer-copy'),artist=box.querySelector('.answer-artist');
+  stage.classList.remove('long-credits');
+  const lines=[title,artist].filter(Boolean);
+  for(const line of lines)line.style.removeProperty('font-size');
+  if(lines.some(el=>el.scrollWidth>el.clientWidth*1.28))stage.classList.add('long-credits');
+  for(const el of lines)playback.fit(el,el.clientWidth,innerHeight*(artist ? .105 : .18));
+}
+window.addEventListener('resize',fitGameText);
+document.fonts?.ready.then(fitGameText);
 function render() {
   const previous = document.activeElement;
   const key = previous?.dataset.action;
@@ -783,17 +789,8 @@ function render() {
   mediaEditor?.pause();
   mediaEditor=null;
   $('#app').innerHTML=view==='library'?library():view==='plan'?planner.markup():view==='host'?(live?desk.markup():host()):player();
+  fitGameText();
   if(view==='player'){
-    const hintBox=$('.stage-hint .hint-body');
-    if(hintBox){
-      let size=parseFloat(getComputedStyle(hintBox).fontSize);
-      while(size>18&&hintBox.scrollHeight>hintBox.clientHeight+1)hintBox.style.fontSize=--size+'px';
-    }
-    const box=$('.answer-reveal');
-    if(box){
-      let px=parseFloat(getComputedStyle(box).fontSize);
-      while(px>18 && (box.scrollHeight>window.innerHeight*.665||box.scrollWidth>box.clientWidth+1))box.style.fontSize=--px+'px';
-    }
     const frame=$('#stageRevealFrame');
     if(frame&&previousFrame?.getAttribute('src')===frame.getAttribute('src')) frame.replaceWith(previousFrame);
     if(!frame) syncStageVideo(active().reveal,previousVideo);
@@ -1020,18 +1017,13 @@ function bindBankImport(){
 function renderSubmissions(){const el=$('#submissions');if(!el)return;const items=session.submissions.filter(x=>x.index===session.index);el.innerHTML=`<h3>${bi('玩家預覽提交','Test submissions')} <span class="badge">${items.length}</span></h3>`+items.map(x=>`<p>${esc(x.team)}：${esc(x.text)}</p>`).join('')}
 function stopAudio(){
   stopClue();
-  audio.removeAttribute('src');
-  audio.load();
   revealTransport=null;
   revealCompleted=false;
-  revealVideo.pause();
-  revealVideo.removeAttribute('src');
-  revealVideo.load();
+  mvTrack.pause();
 }
 function stopClue(){
   cueToken++;
-  clueSegment=null;
-  audio.pause();
+  return clueTrack.pause();
 }
 function mediaPosition(start){
   return Number.isFinite(+start)?Math.max(0,+start):0;
@@ -1039,14 +1031,10 @@ function mediaPosition(start){
 async function playClip(item,reset=true){
   if(!item?.audio) return false;
   const start=mediaPosition(item.start);
-  clueSegment={start,end:start+clueLength(item)};
   try{
-    if(audio.getAttribute('src')!==item.audio) audio.src=item.audio;
-    if(reset||audio.currentTime<start||audio.currentTime>=clueSegment.end) audio.currentTime=start;
-    await audio.play();
-    return true;
+    return await clueTrack.play(item.audio,start,start+clueLength(item),reset);
   }catch(error){
-    if(error.name!=='AbortError') toast(plain('音訊未能播放，可重播或直接開始計時。','Audio could not play. Replay it or start the timer.'));
+    if(error.name!=='AbortError') toast(plain('音訊未能播放，可重播或直接作答。','Audio could not play. Replay it or continue answering.'));
     return false;
   }
 }
@@ -1078,7 +1066,7 @@ function setRemoteReveal(item){
   if(video.end>video.start) params.set('end',String(Math.ceil(video.end)));
   revealTransport={kind:'youtube',src:`https://www.youtube.com/embed/${video.id}?${params}`,watch:revealWatchUrl(item)};
 }
-async function playReveal() {
+async function playReveal(restart=false) {
   const item=q();
   if(session.phase!=='revealed'||!item) return;
   stopClue();
@@ -1088,22 +1076,16 @@ async function playReveal() {
     return;
   }
   const start=mediaPosition(item.revealIn);
-  const sourceChanged=revealVideo.getAttribute('src')!==item.revealVideo;
-  const hadError=Boolean(revealVideo.error);
-  if(sourceChanged) revealVideo.src=item.revealVideo;
-  else if(hadError) revealVideo.load();
-  if(sourceChanged||hadError||revealCompleted||revealVideo.ended||revealVideo.currentTime<start||
-    (item.revealOut!=null&&revealVideo.currentTime>=item.revealOut)){
-    revealCompleted=false;
-    revealVideo.currentTime=start;
+  const reset=restart||revealCompleted;
+  revealCompleted=false;
+  try {
+    if(await mvTrack.play(item.revealVideo,start,item.revealOut,reset))updateRevealTransport();
   }
-  updateRevealTransport();
-  try {await revealVideo.play();}
   catch (error) {if(error.name!=='AbortError') toast(plain('MV 未能播放，請用播放鍵重試。','Video could not play. Try Play MV.'));}
 }
 function preloadReveal() {
   const src=q()?.revealVideo;
-  if(src&&revealVideo.getAttribute('src')!==src) revealVideo.src=src;
+  if(src&&revealVideo.paused&&revealVideo.getAttribute('src')!==src)revealVideo.src=src;
 }
 function mvToggleLabel(playing) {
   return playing?bi('暫停 MV','Pause MV'):bi('播開估 MV','Play MV');
@@ -1124,9 +1106,10 @@ function mediaStatusLabel() {
   return hasLiveClue(q())?bi('出題音訊已就緒','Clue audio ready'):bi('文字或圖片線索','Text or image clue');
 }
 function updateRevealTransport() {
+  if(session.phase!=='revealed'||!q()?.revealVideo||revealVideo.getAttribute('src')!==q().revealVideo)return;
   const src=revealVideo.getAttribute('src');
   const playing=!revealVideo.paused&&!revealVideo.ended&&revealVideo.readyState>=3;
-  if(src||revealTransport?.kind!=='youtube'){
+  if(src){
     revealTransport=src?{kind:'local',src,playing,seconds:revealVideo.currentTime,end:q()?.revealOut??null,updated:Date.now()}:null;
   }
   const toggle=$('.host-dock [data-action="reveal-toggle"]');
@@ -1166,52 +1149,31 @@ function mediaStatus(){
 }
 for(const event of ['playing','pause','ended','seeked','waiting']) revealVideo.addEventListener(event,updateRevealTransport);
 for(const event of ['play','pause','ended']) audio.addEventListener(event,mediaStatus);
-audio.addEventListener('timeupdate',()=>{
-  if(!clueSegment||audio.currentTime<clueSegment.end||audio.paused) return;
-  audio.pause();
-  audio.currentTime=clueSegment.end;
-  if(session.phase==='cue') startAnswerClock();
-});
-audio.addEventListener('ended',()=>{
-  if(session.phase==='cue') startAnswerClock();
-});
-revealVideo.addEventListener('timeupdate',()=>{
-  const end=q()?.revealOut;
-  if(session.phase!=='revealed'||end==null||revealVideo.paused||revealVideo.currentTime<end) return;
-  revealCompleted=true;
-  revealVideo.pause();
-  revealVideo.currentTime=end;
-});
-function freezeClock(){if(deadline!==null)session.remaining=Math.max(0,(deadline-Date.now())/1000);deadline=null}
-function resetQuestion(phase='ready',direct=false){
+function resetQuestion(phase='ready',direct=false,keepHint=false){
   hideScores();
   ++introToken;session.scoresPublic=false;
   stopAudio();
-  deadline=null;
-  session.remaining=rules.QUESTION_SECONDS;
   session.phase=phase;
-  session.showHint=false;
-  session.hintDue=false;
+  session.showHint=keepHint;
   session.locked=phase==='round-ended';
   if(direct)return startQuestion();
   render();emit();
 }
-function startAnswerClock(){
-  deadline=Date.now()+session.remaining*1000;
+function openAnswer(){
   session.phase='playing';
   render();emit();
 }
 function finishClue(){
   if(!['cue','cue-paused'].includes(session.phase)) return;
   stopClue();
-  startAnswerClock();
+  openAnswer();
 }
 async function startQuestion(){
   if(!indices().includes(session.index)||
     !['ready','paused','cue-paused'].includes(session.phase)) return;
   if(!roundRun().started)return launchRound();
   beginRound();
-  if(session.phase==='paused'||!hasLiveClue(q())) return startAnswerClock();
+  if(session.phase==='paused'||!hasLiveClue(q())) return openAnswer();
   return playQuestionCue(session.phase!=='cue-paused');
 }
 async function playQuestionCue(reset=true){
@@ -1231,35 +1193,19 @@ async function replayQuestion(){
     return startQuestion();
   }
   if(['cue','cue-paused'].includes(session.phase)) return playQuestionCue();
-  if(!revealVideo.paused) revealVideo.pause();
+  if(session.phase==='playing'||session.phase==='paused')return playQuestionCue();
+  if(mvTrack.active)mvTrack.pause();
   return playClip(q());
 }
 function pauseQuestion(){
-  if(session.phase==='cue'){
-    cueToken++;
-    session.phase='cue-paused';
-    audio.pause();
-  } else if(session.phase==='playing'){
-    freezeClock();
-    session.phase='paused';
-    audio.pause();
-  } else {
-    audio.pause();
-  }
-}
-function expireQuestion(){
-  if(['cue','cue-paused'].includes(session.phase)) stopClue();
-  deadline=null;
-  session.remaining=0;
-  session.phase='ended';
-  session.locked=true;
-  render();emit();
+  if(session.phase==='cue'){cueToken++;session.phase='cue-paused';}
+  else if(session.phase==='playing')session.phase='paused';
+  clueTrack.pause();
 }
 function finishGame(){
   hideScores();
   session.scoresPublic=false;session.phase='finished';
   session.locked=true;
-  deadline=null;
   stopRound();
   stopAudio();
   render();emit();
@@ -1283,11 +1229,23 @@ function markAdvance(index){
   }
   render();emit();
 }
-function changeQuestion(index){
+function changeQuestion(index,forward=false){
+  if(session.phase==='intro')return;
   if(!indices().includes(index)||index===session.index) return;
   const direct=live?roundRun().started&&!roundRun().closed:
     session.phase==='revealed'&&indices().indexOf(index)===indices().indexOf(session.index)+1;
   session.index=index;
+  if(forward&&roundRun().started&&!roundRun().closed){
+    session.count='準備好未？';
+    resetQuestion('intro');
+    const token=introToken;
+    setTimeout(()=>{
+      if(token!==introToken||session.phase!=='intro')return;
+      session.phase='ready';
+      startQuestion();
+    },1000);
+    return;
+  }
   resetQuestion('ready',direct);
 }
 
@@ -1390,7 +1348,7 @@ document.addEventListener('click',async e=>{
     case'decider':beginDecider();break;
     case'reveal-and-play':
       if(['ready','revealed'].includes(session.phase)) break;
-      hideScores();freezeClock();session.phase='revealed';session.locked=true;stopClue();
+      hideScores();session.showHint=false;session.phase='revealed';session.locked=true;stopClue();
       if(live) effect('correct');
       if(!q()?.revealVideo) setRemoteReveal(q());
       render();emit();
@@ -1398,7 +1356,7 @@ document.addEventListener('click',async e=>{
       break;
     case'reveal-toggle':
       if(session.phase!=='revealed') break;
-      if(!revealVideo.paused&&!revealVideo.ended) revealVideo.pause(); else await playReveal();
+      if(mvTrack.active)mvTrack.pause();else await playReveal();
       break;
     case'start':await startQuestion();break;
     case'pause':pauseQuestion();render();emit();break;
@@ -1412,7 +1370,7 @@ document.addEventListener('click',async e=>{
     case'next':case'prev':{
       const order=indices();
       const next=order.indexOf(session.index)+(action==='next'?1:-1);
-      changeQuestion(order[next]);break;
+      changeQuestion(order[next],action==='next');break;
     }
     case'undo':{
       const last=session.history.pop();
@@ -1446,7 +1404,7 @@ document.addEventListener('keydown',e=>{
   if(key==='x'||key==='c'){e.preventDefault();effect(key==='x'?'wrong':'correct');return;}
   let action={n:'next',arrowright:'next',p:'prev',arrowleft:'prev',a:'reveal-and-play',m:'reveal-toggle',h:'hint',r:'replay',
     s:['cue','cue-paused'].includes(session.phase)?'cue-skip':'stop-replay'}[key];
-  if(e.code==='Space'&&!e.target.closest('button,a,summary')) action=['playing','cue'].includes(session.phase)?'pause':'start';
+  if(e.code==='Space'&&!e.target.closest('a,summary,dialog')) action=session.phase==='revealed'?'reveal-toggle':['playing','cue'].includes(session.phase)?'pause':'start';
   if(!action) return;
   const button=document.querySelector(`.host-dock [data-action="${action}"]`);
   if(button&&!button.disabled&&!button.hidden){e.preventDefault();button.click();}
@@ -1462,16 +1420,6 @@ setInterval(()=>{
       stopRound();
       if(view==='host')notifyRoundTime();
     }
-  }
-  if(deadline===null) return;
-  session.remaining=Math.max(0,(deadline-Date.now())/1000);
-  if(session.remaining===0) return expireQuestion();
-  if(!session.hintDue&&session.remaining<=rules.QUESTION_SECONDS-rules.HINT_AT){
-    session.hintDue=true;
-    render();emit();
-  }else{
-    displayClock(session.remaining);
-    channel?.postMessage({type:'clock',remaining:Math.ceil(session.remaining)});
   }
 },120);
 async function initialize(){
@@ -1523,6 +1471,7 @@ async function initialize(){
     }
     selectInitialRound();
   }
+  questions.forEach(playback.updateHint);
   render();
   if(view==='player')channel?.postMessage({type:'request'});
   else if(view==='host')emit();
@@ -1576,7 +1525,7 @@ function updateBundledQuestion(saved,latest) {
 }
 const desk=live&&window.createLiveDesk({session,rules,planner,q,indices,questions,roundRun,roundRemaining,formatClock,
   scoreButton,syncScores,esc,render,emit,toast,isFinal,stopRound,resetQuestion,enterRound,finishRound,startQuestion,pauseQuestion,
-  beginRound,hasLiveClue,clueLength,audio,revealVideo,playReveal,stopClue,effect,canShowHint,questionTypeLabels,view});
+  beginRound,hasLiveClue,clueLength,audio,revealVideo,mvTrack,playReveal,stopClue,effect,canShowHint,questionTypeLabels,view});
 initialize();
 
 })();

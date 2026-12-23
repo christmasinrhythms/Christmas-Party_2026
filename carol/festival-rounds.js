@@ -1,8 +1,6 @@
 /* Game defaults shared by the host and the running-order editor. */
 (() => {
   const roundSeconds = index => index === 0 ? 8 * 60 : 5 * 60;
-  const QUESTION_SECONDS = 20;
-  const HINT_AT = 10;
   const MUSIC_SHARE = .7;
   const musicTypes = new Set(['music', 'lyric']);
 
@@ -130,5 +128,5 @@
     return network.slice(1,firstBucket).flatMap(edges=>edges.filter(edge=>edge.entry&&!edge.capacity).map(edge=>edge.entry));
   }
 
-  window.festivalRules = {roundSeconds, QUESTION_SECONDS, HINT_AT, MUSIC_SHARE, isMusic, isPlayable, randomOrder, defaults, quotaCounts, drawRound};
+  window.festivalRules = {roundSeconds, MUSIC_SHARE, isMusic, isPlayable, randomOrder, defaults, quotaCounts, drawRound};
 })();
